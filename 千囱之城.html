@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>千囱之城 · 铆钉街的零号死账</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c181b;color:#ead8b4;font:14px Microsoft YaHei,sans-serif;overflow:hidden}canvas{display:block;cursor:crosshair}aside,nav,header,footer,#log,#task,#toast,article{position:fixed;background:linear-gradient(120deg,#1a2729f5,#0f1719ed);border:1px solid #947746;padding:12px;box-shadow:0 6px 22px #0008,inset 0 0 0 3px #101719}header{left:15px;top:15px}h1,h2,h3{font-family:SimSun,serif;font-weight:normal;letter-spacing:4px;margin:9px 0;color:#f4d7a1}h1{font-size:48px}small{color:#b8b9ab;font-size:11px}b{color:#dcb574;font-weight:normal}button,select{background:linear-gradient(#354040,#182224);border:1px solid #947747;padding:10px 14px;color:#e8d4ac;font:inherit;cursor:pointer}option{background:#182224}button:hover,.on{background:#52432e;color:#ffe7b6;border-color:#e7bd77}nav{right:14px;top:14px;padding:4px}nav button{padding:7px;font-size:12px}aside{right:14px;top:73px;display:grid;gap:6px;padding:5px;max-height:76vh;overflow:auto}aside button{width:90px;padding:4px;font-size:12px}svg{display:block;margin:auto;height:min(8vh,70px)}i{display:block;height:4px;background:#c7624c;margin:4px 0}footer,#task,#toast{left:50%;transform:translateX(-50%);white-space:nowrap}footer{bottom:14px;padding:7px;display:flex;gap:5px}footer b{font-size:21px;display:block}footer button{font-size:12px;min-width:75px}#log{bottom:100px;left:15px;font-size:12px;line-height:1.8;max-width:36%;pointer-events:none;background:#091214bb}#task{top:15px;text-align:center;max-width:45%;white-space:normal}#toast{top:23%;pointer-events:none}#toast:empty{display:none}section{position:fixed;inset:0;background:#03090b9c;display:grid;place-items:center;backdrop-filter:blur(2px)}section[hidden]{display:none}article{position:relative;width:min(610px,92vw);max-height:90vh;overflow:auto;padding:32px;line-height:1.75;background:linear-gradient(135deg,#243437,#111b1e 75%,#29261d);outline:1px solid #987542;outline-offset:4px}article button{display:block;text-align:left;margin-top:9px;width:100%}article button:before{content:"◇　";color:#d2ab66}hr{border:0;border-top:1px solid #876c43;margin:20px 0}article select{width:48%}#map{position:fixed;bottom:110px;right:16px;border:1px solid #947746}p{color:#d3d4c8} @media(max-width:900px){nav{top:auto;bottom:91px}#map{display:none}footer button{min-width:0;padding:6px}aside{top:90px}header{font-size:11px}#task{left:55%;font-size:12px}}
+#routes{position:fixed;top:129px;left:14px;display:grid;gap:4px}#routes button{text-align:left;font-size:12px;color:#a4e1da;background:#0e1d20cc;padding:7px 12px;border-color:#436864}
+@media(max-height:640px){#routes{top:110px}#routes button{padding:4px}#log{max-height:74px;overflow:auto}}
+
+footer.combat{padding:5px 9px 8px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(758px,96vw);gap:5px;background:linear-gradient(#263131f7,#0d1418);box-shadow:0 0 0 3px #101414,0 0 0 4px #72522d,0 5px 25px #000}
+.combat .meter{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:18px;font-size:12px;padding:4px 0 5px}
+.combat button{min-width:0;padding:5px 0;line-height:1.5;position:relative;background:linear-gradient(#213036,#10181b);border-color:#605641}
+.combat button.on,.combat button:hover:enabled{background:linear-gradient(#63472c,#281d14);border-color:#f0c67f;box-shadow:inset 0 0 9px #eeb66340}
+.combat button:disabled{opacity:.46;cursor:default}.combat button svg{height:27px;width:40px;color:#ebc88e}
+.combat button small{display:block;font-size:10px}.combat kbd{position:absolute;left:5px;top:4px;color:#a9aaa5;font-size:10px}
+.combatParty{max-height:calc(100vh - 225px);gap:4px;min-width:129px}
+.combatParty button{width:100%;display:grid;grid-template-columns:36px 1fr;align-items:center;column-gap:5px}
+.combatParty svg{grid-row:1/4;width:36px;height:40px}.combatParty i{grid-column:2}.combatParty small{font-size:10px}
+.costs{display:flex;justify-content:space-around;grid-column:1/-1;gap:4px;margin-top:4px;font-size:11px}
+.mv{color:#85d9f0}.ac{color:#8ee0a5}.qa{color:#ffc173}.spent{color:#939698}.combatParty .status{font-size:10px;grid-column:1/-1;margin:3px 0;color:#cbb484}
+body:has(.combat) #log{bottom:154px}body:has(.combat) #map{bottom:153px}
+@media(max-width:960px){body:has(.combat) nav{top:auto;bottom:154px}body:has(.combat) #map{display:none}.combat .meter{gap:7px;font-size:11px}.combat button{font-size:11px}.combat button small{font-size:9px}.combatParty{top:12px;max-height:calc(100vh - 192px)}}
+
+.combat button:disabled,.combat button:disabled:hover{opacity:.36;filter:grayscale(1);border-color:#616864;background:#151b1e;box-shadow:none;cursor:not-allowed;color:#b7bcb7}
+#intel{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#081b22eb;border:1px solid #579d9a;border-radius:3px;text-align:center;padding:8px 14px;color:#aef8de;font-size:13px;pointer-events:none;box-shadow:0 4px 20px #0009;max-width:55vw}
+#intel.danger{background:#321611ee;border-color:#c6664c;color:#ffc2aa}
+#intel:empty,#film[hidden]{display:none}
+#film{position:fixed;inset:0;z-index:50;background:linear-gradient(#010709ec 0%,transparent 18%,transparent 65%,#030909ed 88%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4vh 0 6vh}
+#film h2{text-shadow:0 3px 5px #000}#film button{position:absolute;right:3%;top:4%;font-size:12px}
+#sub{font-size:clamp(15px,1.5vw,21px);color:#ffedcb;text-align:center;text-shadow:0 2px 4px #000;max-width:85%;line-height:1.8}
+#sub small{display:block;color:#a6d7d3;font-size:13px}
+body:has(#film:not([hidden])) :is(nav,aside,header,footer,#task,#routes,#log,#map,#toast,#intel){visibility:hidden}
+
+/* Dock the menu and roster in the same flow. */
+#dock{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:9px;max-height:calc(100vh - 218px);z-index:5;pointer-events:none}
+#dock nav,#dock #team{position:static;pointer-events:auto;max-height:none}
+#dock nav{display:flex;gap:3px;flex-shrink:0}
+#dock nav button{padding:7px 8px;white-space:nowrap}
+#dock #team{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#dock #team button{flex-shrink:0}
+#dock #bag{color:#ffda91;border-color:#cea665}
+#map,body:has(.combat) #map{bottom:14px;right:14px}
+#veil{z-index:20}
+#log,body:has(.combat) #log{width:min(346px,33vw);max-width:none;pointer-events:auto;padding:0;max-height:none;bottom:110px;background:#0c171bea;z-index:4;user-select:text}
+body:has(.combat) #log{bottom:191px}
+#feed{max-height:clamp(75px,19vh,222px);overflow:auto;overscroll-behavior:contain;scrollbar-color:#ad8954 #182022;scrollbar-width:thin;padding:4px 10px 8px;overflow-wrap:anywhere}
+#log.large{width:min(480px,53vw)}#log.large #feed{max-height:calc(100vh - 350px)}
+#log.fold #feed{display:none}
+#log .head{display:flex;align-items:center;gap:4px;padding:5px 7px;border-bottom:1px solid #645237}
+#log .head b{flex:1;letter-spacing:1px}#log button{font-size:11px;padding:2px 6px}
+#feed div,.records div{padding:3px 0;border-bottom:1px solid #9f83511f}
+#feed small,.records small{color:#bd9c67;margin-right:7px;font-variant-numeric:tabular-nums}
+#feed .fight,.records .fight{color:#ebc2a9}#feed .story,.records .story{color:#afd5c7}
+#box.wide{width:min(900px,94vw);padding:20px 24px;line-height:1.55;scrollbar-color:#a68454 #172326}
+.wide button{width:auto;margin:0;padding:7px 12px;font-size:13px}
+.wide button:before{content:none}.wide button:disabled{opacity:.45;cursor:default}
+.strip,.inventoryTitle{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:7px 0}
+.inventoryTitle h2,.strip .grow{flex:1;margin:0}
+.inventoryTitle{border-bottom:1px solid #896a41;padding:0 0 12px}
+.wide .records{max-height:52vh;overflow:auto;overscroll-behavior:contain;font-size:13px;padding:10px;user-select:text;background:#0c1618}
+.wide input{background:#0c171b;color:#e7d8bd;border:1px solid #685842;padding:8px;width:145px}
+.satchel{display:grid;grid-template-columns:32% 1fr;gap:16px;margin-top:14px}
+.satchel>div{background:#0c1516a6;border:1px solid #544932;padding:12px}
+.wide .piece{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;position:relative;width:100%;min-height:62px;padding:7px 5px 7px 53px;background:linear-gradient(135deg,#263739,#132122);border:1px solid #5b533e;line-height:1.5}
+.piece svg{color:#deb066;position:absolute;width:38px;height:35px;left:8px}
+.wide .piece.on,.wide .piece:hover{background:#493d29;border-color:#e2bc72}
+.slots{display:grid;gap:6px}.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:30vh;overflow:auto;padding-right:3px}
+.detail{margin-top:10px;border-top:1px solid #675434;padding-top:9px;font-size:13px;min-height:96px}
+.detail p{margin:5px 0}.wide .equipNow{background:#6c4c25;border-color:#cda462}.wide .pos{color:#9ad7ae}.wide .neg{color:#ff9c82}
+footer.combat{width:min(790px,96vw)}
+.combat .pages{display:flex;grid-column:1/-1;gap:5px;align-items:center}
+.combat .pages button{padding:4px 10px;font-size:12px}.combat .pages span{margin-left:auto;font-size:11px;color:#bfb7a1;overflow:hidden;text-overflow:ellipsis}
+.combat .spare{background:#10191b80;border:1px dashed #6d593a88;color:#8c7856;display:grid;place-items:center;min-height:64px}
+@media(max-width:1210px){#map{display:none}#task{top:67px;max-width:50%;left:48%;padding:6px 12px}#intel{top:122px}#dock nav button{padding:6px}#dock{max-height:calc(100vh - 205px)}}
+@media(max-width:760px){#dock nav{display:grid;grid-template-columns:repeat(3,auto)}#task{top:100px;max-width:42%;font-size:11px}#intel{top:158px;font-size:11px}.satchel{grid-template-columns:1fr}.packs,.slots{grid-template-columns:1fr 1fr}.combat .pages span{display:none}#log{width:43vw}#log .head b{letter-spacing:0;font-size:10px}.combat .pages button{padding:4px 6px}#dock nav button{font-size:11px}}
+@media(max-height:650px){#feed{max-height:77px}#team svg{height:28px}#log .head{padding:2px 5px}#routes{max-height:105px;overflow:auto}}
+
+.lootPair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}
+.lootHead{background:#233133;color:#efd49b;padding:9px;font-size:13px;border:1px solid #685734}
+.lootList{height:clamp(175px,38vh,400px);border:1px solid #584c38;border-top:none;background:#0c1518;padding:9px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#a68454 #172326;font-size:13px}
+.lootList .piece{margin-bottom:6px;min-height:68px}
+#readout{min-height:82px;background:#111b1c;padding:10px;color:#b9dbce}
+@media(max-width:650px){.lootPair{gap:4px}.lootList .piece{padding-left:5px}.lootList svg{display:none}.lootHead{min-height:55px;font-size:11px}}
+</style>
+<div id="film" hidden><h2 id="chapter"></h2><button id="skip">跳过演出 · 空格</button><div id="sub"></div></div><div id="intel"></div><canvas id="view"></canvas><canvas id="map" width="185" height="76"></canvas>
+<header><small>C A S T E R W I C K　·　04</small><h2 id="area">废弃充气站</h2><small>烟渠区　23:47　·　<b>以太浓厚</b></small></header>
+<div id="routes"></div><div id="task"></div><div id="dock"><nav><button id="bag">背包 I</button><button id="sound">音效</button> <button id="journal">日志 J</button> <button id="save">存档</button> <button id="load">读档</button> <button id="help">帮助</button></nav><aside id="team"></aside></div><footer id="bar"></footer><div id="log"><div class="head"><b id="feedCount">冒险记录</b><button id="latest">最新 ↓</button><button id="expand">展开</button><button id="fold">－</button></div><div id="feed" tabindex="0" role="log" aria-label="冒险记录"></div></div><div id="toast"></div><section id="veil"><article id="box"></article></section>
+<script>
+const $=s=>document.getElementById(s),v=$('view');let c=v.getContext('2d');const m=$('map').getContext('2d'),origins=['负债的粗改老兵','破产的旧贵族后裔','缄默医馆孤儿','逃亡的雾生者','清算所底层账房','灰林寻踪来客'],jobs=['斗士','街头人','机工师','以太学者','圣堂骑士','旧教神甫','雾生者','灰林行者'],allowed=[[0,1,2],[3,4,0,1,5],[5,6,1,0,2],[6,1,0],[3,2,1,4],[7,0,6]],skills=['气压重击','破绽射击','电弧扳手','谐振咒卡','圣堂冲击','凝血祷仪','雾潮爆发','荆棘弹'],clocks=['债务','恐惧','愤怒','机械','复古','荒野','雾','绝望'],colors=['#578da1','#be8f49','#9d5a43','#5c977c','#867868'],objs=[[3,3,'老亚瑟'],[1,6,'军用储物柜'],[6,5,'高压蒸汽阀'],[5,2,'奥托修士'],[10,6,'铁颚·格雷戈'],[13,3,'煤堆里的孩子'],[15,7,'老兵工棚'],[18,2,'缄默医馆'],[21,6,'气动邮管'],[24,4,'煤码头关卡'],[28,7,'高压管线'],[32,4,'吊桥绞盘']].map(([x,y,name],id)=>({x,y,name,id})),walls=[[4,2],[4,3],[8,3],[8,4],[11,7],[12,7],[14,5],[16,3],[16,4],[19,6],[20,6],[22,3],[25,7],[27,3],[29,5],[30,5]],dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),dice=n=>1+Math.floor(Math.random()*n),clip=(x,a,b)=>Math.max(a,Math.min(b,x));
+let shots=[],S,W,H,Z=1,T=0,last=0,cam={x:3,y:5},pick=0,group=true,follow=true,paused=false,tab=false,mode=0,drag,hover,target,timer,enemyDelay=0,fx=[];
+
+const maps=[
+ {name:'铆钉街',lo:0,hi:34,rows:14,doors:[[18,12,1,40,7,'老兵帐篷'],[26,2,3,60,7,'缄默医馆'],[34,7,2,80,7,'煤码头 →']],bg:'#16272c'},
+ {name:'老兵帐篷 · 工棚营地',lo:40,hi:57,rows:13,doors:[[40,7,0,18,11,'返回铆钉街']],bg:'#241e19'},
+ {name:'煤码头吊桥',lo:80,hi:96,rows:12,doors:[[80,7,0,33,7,'返回铆钉街']],bg:'#102634'},
+ {name:'缄默医馆 · 留观病房',lo:60,hi:77,rows:13,doors:[[60,7,0,26,3,'返回铆钉街']],bg:'#152b2b'}
+];
+[[3,3],[1,6],[7,5],[5,2],[13,7],[21,5],[48,7],[69,6],[30,9],[83,7],[88,9],[95,7]].forEach(([x,y],i)=>Object.assign(objs[i],{x,y}));
+objs[6].name='共振母管';objs[7].name='守灵修女';
+for(let [x,y,name] of [[55,10,'老兵工具箱'],[75,3,'药房冷柜'],[15,3,'巡夜人手记'],[43,3,'工棚气压旁路'],[64,11,'医馆捐款册'],[5,8,'侧室排风管']])objs.push({x,y,name,id:objs.length});
+walls.length=0;
+walls.push([4,2],[4,3],[2,8],[6,7],[11,10],[12,10],[14,4],[15,4],[17,9],[21,11],[22,11],[24,4],[25,9],[27,12],[29,4],[31,12],[32,12],[43,8],[44,8],[46,6],[51,10],[53,5],[54,5],[56,9],[64,6],[66,9],[67,9],[72,5],[73,5],[71,10],[76,11],[84,4],[85,10],[87,5],[89,7],[90,7],[92,10]);
+const furniture=[];
+function prop(x,y,type){furniture.push({x,y,type});walls.push([x,y])}
+for(let x of [42,46,50,54])for(let y of [2,12]){prop(x,y,'tent');prop(x+1,y,'cot')}
+for(let x of [62,65,68,71,74])for(let y of [2,12]){prop(x,y,'bed');prop(x+1,y,'screen')}
+for(let x of [63,67,72,76])prop(x,4,'cabinet');
+for(let x of [11,16,20,24,28,32])prop(x,13,'kiosk');
+const names=['奥托','格雷戈','小芬恩'], zone=()=>maps[S.zone],inside=x=>x>=zone().lo&&x<=zone().hi;
+function syncParty(){
+ let seen=new Set; S.p=S.p.filter(p=>{if(seen.has(p.name))return false;seen.add(p.name);return true});
+ names.forEach((name,k)=>{if(seen.has(name))S.f[k+3]=1;else delete S.f[k+3]});
+ if(pick>=S.p.length)pick=0;
+}
+function doors(){return S.fight?[]:zone().doors.map(([x,y,to,tx,ty,name],i)=>({x,y,to,tx,ty,name,id:30+i}))}
+function travel(o){
+ if(!o||S.fight)return;
+ if(o.to===2&&S.p.length<4)return toast('集齐奥托、格雷戈和小芬恩后再去码头');
+ S.zone=o.to;let d=o.tx===zone().lo?1:-1;
+ let spots=[[0,0],[0,1],[0,-1],[1,0],[1,1],[1,-1],[0,2],[1,2]].map(([x,y])=>({x:o.tx+x*d,y:o.ty+y})).filter(a=>openTile(a.x,a.y)&&!objs.some(b=>active(b)&&dist(a,b)<.1));
+ S.p.forEach((p,i)=>Object.assign(p,spots[i],{path:[]}));
+ follow=group=true;pick=0;target=hover=null;fx=[];shots=[];cam={x:o.tx+d*1.5,y:o.ty};
+ log('进入 '+zone().name);toast(zone().name);ui();
+}
+function garrison(){
+ const units=(kind,data)=>data.map(([name,x,y])=>({...hero(name,0,x,y,({'铁鸦队长':43,'重甲卫兵':24,'发条猎犬':13})[name]||16),kind}));
+ return {
+ entry:units('entry',[['回收打手',10,5],['回收枪手',11,7]]),
+ workers:units('workers',[['回收打手',49,7],['回收枪手',50,5],['回收枪手',51,8]]),
+ clinic:units('clinic',[['圣堂打手',70,6],['圣堂枪手',71,4],['圣堂枪手',72,8]]),
+ boss:units('boss',[['铁鸦队长',88,6],['发条猎犬',85,5],['发条猎犬',86,8],['重甲卫兵',87,7],['重甲卫兵',89,9],['回收枪手',90,4],['回收枪手',90,10]])};
+}
+function guards(kind){
+ if(kind==='workers'&&S.f[6]==='leave'&&!S.fight)return [];
+ let f=S.f;if(S.fight===kind||kind==='workers'&&S.fight==='rust')return S.e;
+ if(kind==='entry'&&f[2]||kind==='workers'&&f[6]&&f[6]!=='leave'||kind==='clinic'&&f[7]||kind==='boss'&&f[9])return [];
+ let a=S.posts[kind];if(kind!=='boss')return a;
+ return a.filter((e,i)=>i>=5?f[6]==='fight'&&!['redirect','boom'].includes(f[8]):!(i===2&&f[8]==='redirect'||i===4&&f[7]==='shortcut'))
+}
+function patrol(){return Object.keys(S.posts).flatMap(guards).filter(e=>inside(e.x)&&e.hp>0)}
+function pointEnemy(e){let a=objs[({entry:2,workers:6,clinic:7,boss:9})[e.kind]];issue(a)}
+function restore(a){pendingStrike=null;
+ S=a;S.vets??=veterans();syncParty();if(!S.layout){let dock=S.zone===2||S.p[0].x>=23;S.zone=dock?2:0;S.p.forEach(p=>{if(dock){p.x+=57;p.y+=2}else if(p.x>=9)p.x=Math.round(10+(p.x-9)*1.6)});S.posts=garrison();S.layout=2}
+ if(!S.bodies){initSearch();for(let [k,units] of Object.entries(S.posts))for(let q of units)if(q.hp<=0)leaveBody(q,({entry:0,workers:1,clinic:3,boss:2})[k])}
+ if(S.f[2])S.posts.entry=[];if(S.f[6]==='cut')S.posts.workers=[];if(S.f[6]==='leave')S.posts.workers=rustUnits();
+ S.p.forEach((p,i)=>{p.path=[];if(!inside(p.x)||!openTile(Math.round(p.x),Math.round(p.y))){p.x=zone().lo;p.y=4+i}});
+ cam={x:S.p[0].x,y:S.p[0].y};shots=[];fx=[];
+}
+
+function hero(name,job,x,y,max){return {name,job,x,y,max,hp:max,wear:100,ammo:6,path:[]}}
+function reset(o=0,j=0){S={vets:veterans(),layout:2,zone:0,posts:garrison(),o,j,p:[hero('主角',j,2,4,[36,28,30,24,38,28,24,30][j])],e:[],f:{},clock:clocks.map(()=>0),rep:[0,0,0],dead:[],cash:18,parts:2,med:3,log:[],history:[],fight:'',round:0,n:0};pick=mode=0;group=follow=true;paused=false;target=null;cam={x:3,y:5};fx=[];shots=[]}
+reset();
+function face(i){return '<svg viewBox="0 0 86 84"><rect width="86" height="84" fill="#142023"/><circle cx="43" cy="41" r="36" stroke="#b28c57" fill="'+colors[i]+'" opacity=".65"/><path d="M4 84Q8 63 34 60H52Q79 62 82 84" fill="'+colors[i]+'"/><path d="M21 31Q20 7 45 10Q70 12 64 43L55 60L43 65L30 58Z" fill="#c29269"/><path d="M44 21L62 28L60 47L45 63L48 49L41 45Z" fill="#865238"/><path d="M19 39Q10 4 47 6Q67 6 69 31L39 21L28 33L25 43" fill="'+(i===4?'#c0b299':'#35291f')+'"/><path d="M29 35L39 34M48 34L58 36M32 39H38M49 39H55M37 53H49" stroke="#34241c" stroke-width="3"/>'+(i<2?'<g fill="#2b4147" stroke="#cca158" stroke-width="3"><circle cx="32" cy="22" r="9"/><circle cx="54" cy="22" r="9"/></g>':i===2?'<path d="M24 45L44 52L64 45L56 64L41 69L28 59Z" fill="#798684" stroke="#232f31"/><path d="M36 53V61M43 54V64M50 53V61" stroke="#293436" stroke-width="3"/>':i===3?'<path d="M13 29Q20 -2 57 9L76 24L27 32Z" fill="#644932"/>':'<path d="M24 42L43 51L62 42L55 65L41 73L29 63Z" fill="#aca18a"/>')+'<path d="M13 74L29 65L40 84M74 74L57 65L46 84" stroke="#d3ac6a" fill="none" stroke-width="2"/></svg>'}
+function show(html){$('box').className='';$('veil').hidden=false;$('box').innerHTML=html;$('box').scrollTop=0}
+function closeBox(){$('box').className='';$('veil').hidden=true;ui()}
+function talk(title,body,choices,i=4){show('<div style="float:right">'+face(i)+'</div><small>RIVET STREET　/　0000-NULL</small><h2>'+title+'</h2><hr><p>'+body+'</p>');for(let [s,fn] of choices){let b=document.createElement('button');b.textContent=s;b.onclick=()=>{if(!['行动指南','浓雾吞没了你','账目平讫'].includes(title)){log(title+' · '+body.replace(/<br\s*\/?\s*>/gi,' ').replace(/<[^>]+>/g,''),'story');log('选择 › '+s,'story')}fn()};$('box').append(b)}}
+
+let viewed=null,unread=0,expanded=false,folded=false;
+function entryType(i){return S.kinds?.[i]||(S.history.includes(S.log[i])?'story':/d20|伤害|命中|战斗|倒下|装填/.test(S.log[i])?'fight':'misc')}
+function lineEntry(el,i){
+ let row=document.createElement('div'),num=document.createElement('small'),body=document.createElement('span');
+ row.className=entryType(i);num.textContent=String(i+1).padStart(3,'0')+' ';body.textContent=S.log[i];row.append(num);row.append(body);el.append(row)
+}
+function nearEnd(){let f=$('feed');return f.scrollHeight-f.clientHeight-f.scrollTop<12}
+function feedControls(){
+ $('latest').textContent=unread?'新 '+unread+' ↓':'最新 ↓';$('feedCount').textContent='记录 · '+S.log.length;
+ $('fold').textContent=folded?'＋':'－';$('expand').textContent=expanded?'缩小':'展开';
+ $('log').className=folded?'fold':expanded?'large':''
+}
+function jumpEnd(){folded=false;unread=0;feedControls();$('feed').scrollTop=$('feed').scrollHeight}
+$('latest').onclick=jumpEnd;
+$('expand').onclick=()=>{let pin=nearEnd();folded=false;expanded=!expanded;feedControls();if(pin)jumpEnd()};
+$('fold').onclick=()=>{folded=!folded;feedControls();if(!folded)jumpEnd()};
+$('feed').onscroll=()=>{if(!folded&&unread&&nearEnd()){unread=0;feedControls()}};
+function log(s,type=S.fight?'fight':'misc'){
+ let fresh=viewed!==S.log,pin=fresh||!folded&&nearEnd();
+ S.kinds??=[];S.kinds[S.log.length]=type;S.log.push(s);
+ let f=$('feed');if(fresh){viewed=S.log;f.innerHTML='';S.log.forEach((_,i)=>lineEntry(f,i))}else lineEntry(f,S.log.length-1);
+ if(pin)jumpEnd();else{unread++;feedControls()}
+}
+function wide(title,content){
+ show('<div class="inventoryTitle"><h2>'+title+'</h2><button id="dismiss">返回游戏　Esc</button></div>'+content);
+ $('box').className='wide';$('dismiss').onclick=closeBox
+}
+function journal(){
+ wide('调查日志','<small>'+origins[S.o]+'　·　'+jobs[S.j]+'　｜　克朗 '+S.cash+'　血清 '+S.med+'　零件 '+S.parts+'</small><div class="strip" id="filters"></div><div id="records" class="records"></div>');
+ let groupBy='all',tabs=$('filters'),find=document.createElement('input');find.placeholder='搜索完整记录';
+ function list(){let el=$('records');el.innerHTML='';if(groupBy==='summary'){el.innerHTML=S.p.map(p=>p.name+'　'+jobs[p.job]+'　生命 '+p.hp+'/'+p.max+'　义体 '+p.wear+'%').join('<br>')+'<hr>'+summary();return}
+ let count=0;S.log.forEach((s,i)=>{if((groupBy==='all'||entryType(i)===groupBy)&&s.includes(find.value.trim())){lineEntry(el,i);count++}});
+ if(!count)el.textContent='暂无匹配记录';el.scrollTop=el.scrollHeight}
+ let buttons=[];for(let [id,name] of [['all','全部 '+S.log.length],['fight','战斗'],['story','剧情'],['misc','探索与装备'],['summary','队伍与后果']]){
+ let b=document.createElement('button');b.textContent=name;buttons.push(b);tabs.append(b);b.className=id===groupBy?'on':'';
+ b.onclick=()=>{groupBy=id;for(let btn of buttons)btn.className=btn===b?'on':'';find.hidden=id==='summary';list()}}
+ find.value='';find.oninput=list;tabs.append(find);list()
+}
+function note(s){S.history.push(s);log(s,'story')}
+function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',2600)}
+function start(){shots=[];
+show('<b>THE CITY OF A THOUSAND CHIMNEYS</b><h1>千囱之城</h1><b>序章　·　铆钉街的零号死账</b><hr><p>卡斯特维克，午夜前十三分钟。<br>中央清算所的差分机自行启动。无人签署的打孔纸带上，出现了你的名字。</p><select id="origin">'+origins.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select> <select id="job"></select><p id="skill"></p><button id="begin">进入铆钉街</button><button id="resume">继续上次冒险</button><br><small>点击地面移动　·　点击金色标记交互　·　Tab 高亮　·　滚轮缩放</small>');
+$('job').onchange=()=>$('skill').textContent='职业战技　'+skills[$('job').value]+'　｜　转轮手枪、凝血血清';
+$('origin').onchange=()=>{$('job').innerHTML=allowed[$('origin').value].map(j=>'<option value="'+j+'">'+jobs[j]+'</option>').join('');$('job').onchange()};$('origin').onchange();
+$('begin').onclick=()=>{reset(+$('origin').value,+$('job').value);log('浓雾侵入充气站。');ui();interact(0)};$('resume').onclick=loadGame}
+function check(b,dc){let d=dice(20);log('检定 d20('+d+') + '+b+' 对抗 DC '+dc+(d+b>=dc?' 成功':' 失败'));return d+b>=dc}
+function done(id,val,msg,...stats){S.f[id]=val;if(id===6&&val==='leave')S.posts.workers.forEach(e=>e.name='锈骸');stats.forEach(i=>S.clock[i]++);note(msg);closeBox()}
+
+let scene=null;
+
+function rustUnits(){return S.vets.map(a=>({...hero('锈骸',0,a.x,a.y,16),kind:'workers'}))}
+function depart(kind,caption){
+ if(scene||S.fight)return;
+ let clinic=kind==='clinic',vent=kind==='vent',post=clinic?'clinic':vent?'entry':'workers';
+ let actors=S.posts[post].map(q=>({...q,path:[],ox:q.x,oy:q.y,fade:1}));
+ let exit=clinic?{x:60,y:7}:vent?{x:17,y:7}:{x:40,y:7};
+ S.posts[post]=[];
+ if(!clinic&&!vent){
+ S.posts.workers=rustUnits();
+ }
+ let start=clinic?{x:70,y:6}:vent?{x:7,y:7}:{x:49,y:7};
+ for(let a of actors){
+ let route=path(a,exit)||[exit];a.route=[{x:a.x,y:a.y},...route]
+ }
+ S.p.forEach(p=>p.path=[]);target=hover=drag=null;paused=false;follow=false;
+ let lines=clinic?[caption,'“收队。把工具带回去。”','护卫走出病房，修女仍守在床前。']:vent?
+ ['你和同伴悄悄钻进排风管。','“屋里没人！去下一条街搜！”','脚步声远去，你从侧巷钻了出来。']:
+ ['你退入暗巷。身后传来三声枪响。','回收队带着拆卸工具离开营地。','死去的老兵倒在泥里，铁指却又动了一下。'];
+ scene={kind,leaving:true,actors,start,exit,view:Z,time:0,duration:clinic?5.9:4.9,beat:-1,lines};
+ if(vent)scene.party=S.p.map(p=>({...p,route:[{x:p.x,y:p.y},...(path(p,objs[17])||[objs[17]])]}));
+ Z=Math.min(1.15,W/800,H/490);cam={...start};
+ $('film').hidden=false;$('veil').hidden=true;$('chapter').textContent=clinic?'缄默医馆 · 退去的脚步':vent?'充气站 · 错开的追兵':'工棚营地 · 雾里的枪声';
+ $('toast').textContent='';ui();sceneStep(0)
+}
+function stepAway(s,t){
+ let beat=t<1.1?0:t<s.duration-.85?1:2;
+ if(beat!==s.beat){s.beat=beat;$('sub').textContent=s.lines[beat];if(beat===1)sound('blade')}
+ if(s.kind==='abandon'){
+ s.fired??=0;
+ if(s.fired<3&&t>=.8+s.fired*.19){sound('gun');s.fired++}
+ }
+ let progress=clip((t-.9)/(s.duration-1.65),0,1);
+ for(let [j,a] of s.actors.entries()){
+ let u=clip((progress-j*.075)*1.18,0,1),r=a.route,n=u*(r.length-1),k=Math.min(r.length-2,Math.floor(n)),p=r[k],q=r[k+1];
+ if(!q)continue;
+ let pos={x:p.x+(q.x-p.x)*(n-k),y:p.y+(q.y-p.y)*(n-k)};
+ turnTo(a,pos);Object.assign(a,pos);a.step=n*3.7;a.path=u>0&&u<1?[q]:[];a.fade=clip((1-u)*10,0,1)
+ }
+ cam.x=s.start.x+(s.exit.x-s.start.x)*progress*.86;cam.y=s.start.y+(s.exit.y-s.start.y)*progress*.86;
+}
+function clinicExit(val,msg,...stats){
+ S.f[7]=val;stats.forEach(i=>S.clock[i]++);note(msg);depart('clinic',msg)
+}
+function endDeparture(s){
+ if(s.kind==='vent'){
+ S.p.forEach((p,i)=>Object.assign(p,{x:12+i,y:9,path:[]}));S.sneak=true
+ }
+ cam={x:S.p[pick].x,y:S.p[pick].y};note(s.lines[2]);closeBox();toast(s.lines[2])
+}
+
+function hiss(){
+ if(!audioCtx||muted)return;
+ let ac=audioCtx,r=ac.sampleRate,b=ac.createBuffer(1,Math.floor(r*1.9),r),a=b.getChannelData(0);
+ for(let i=0;i<a.length;i++){let t=i/r;a[i]=(.23*(Math.random()*2-1)+.075*Math.sin(2*Math.PI*(740*t-145*t*t)))*Math.min(1,t*20)*Math.exp(-1.75*t)}
+ let src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start()
+}
+function beginScene(kind,why){
+ if(scene||S.fight)return;
+ let cut=kind==='cut',id=cut?6:2;if(S.f[id])return;
+ let actors=(cut?S.vets.concat(S.posts.workers):S.posts.entry).map(a=>({...a,ox:a.x,oy:a.y,path:[]}));
+ S.p.forEach(p=>{p.path=[];p.x=Math.round(p.x);p.y=Math.round(p.y)});target=null;hover=null;drag=null;paused=false;
+ scene={kind,actors,view:Z,time:0,duration:cut?7:4.8,why,beat:-1};
+ S.f[id]=cut?'cut':'vented';S.clock[3]++;S.sneak=false;S.outcomes??={};S.outcomes[kind]=why;
+ if(cut)S.posts.workers=[];else S.posts.entry=[];
+ note(why+'。'+(cut?'母管已关断。三名老兵保住性命，失去铁臂动力，被公司押走。':'高压蒸汽逼退两名回收队员。街门已开。')+' 机械 +1。');
+ follow=false;Z=Math.min(1.15,W/780,H/520);cam=cut?{x:48,y:7}:{x:9,y:5.6};
+ $('film').hidden=false;$('chapter').textContent=cut?'工棚营地　·　最后一声齿响':'充气站　·　紧急泄压';
+ $('veil').hidden=true;$('toast').textContent='';$('sub').innerHTML='';ui();sceneStep(0)
+}
+function showOutcome(kind){
+ let cut=kind==='cut',why=S.outcomes?.[kind]||'母管已经关断';
+ talk(cut?'母管已关断':'街门已打开','<b>'+why+'</b><br><br>'+(cut?'孩子躲进帐篷，三名老兵都活了下来。铁臂失去动力后，他们连拘束锁也挣不开。回收队将三人带上了公司的押运车。<br><br>你避开了工棚战斗，没有拿到老兵的军用步枪。吊桥不会因此增派两名枪手。':'两名回收队员被蒸汽逼退，已经撤离街口。你和同伴还在站内，可以穿过敞开的铁门，也可以先回头搜查。')+'<hr><b>城市状态钟　机械 +1　·　当前 '+S.clock[3]+'</b>',[[cut?'记下他们的去向，继续调查。':'返回充气站。',closeBox]],cut?2:1)
+}
+function endScene(){
+ if(!scene)return;
+ if(scene.leaving){let s=scene;scene=null;Z=s.view;follow=true;$('film').hidden=true;return endDeparture(s)}
+ let {kind,view}=scene;scene=null;Z=view;follow=true;cam={x:S.p[pick].x,y:S.p[pick].y};$('film').hidden=true;ui();showOutcome(kind)
+}
+$('skip').onclick=endScene;
+function sceneStep(dt){
+ let s=scene,t=s.time+=dt,cut=s.kind==='cut';
+ if(t>=s.duration)return endScene();
+ if(s.leaving)return stepAway(s,t);
+ let beat=t<.85?0:t<2.15?1:t<(cut?4.1:3.55)?2:3;
+ if(s.beat!==beat){
+ s.beat=beat;
+ if(beat===1)hiss();else sound('blade');
+ let lines=cut?[
+ ['你把铸铁手轮拧到底。','供气状态　高压'],
+ ['针尖触底。三条铁臂同时垂了下去。','管道已泄压　·　共振停止'],
+ ['“别开枪！手不听使唤了……”','三名老兵失去抵抗能力'],
+ ['回收队给他们扣上锁链，押向西门。','三人存活　·　被公司拘押']
+ ]:[
+ ['你扳下总阀，门闩弹开。',s.why],
+ ['白汽冲出街门，吞没了回收队。','压力骤降　·　街门开启'],
+ ['“退后！快撤出街口！”','回收打手与枪手正在撤离'],
+ ['街口已经畅通。','回收队撤离　·　未进入战斗']];
+ $('sub').innerHTML=lines[beat][0]+'<small>'+lines[beat][1]+'</small>'
+ }
+ let u=clip((t-(cut?3.45:1.5))/(cut?3.2:2.46),0,1);
+ for(let [i,a] of s.actors.entries()){
+ let k=clip((u-(i%3)*.035)*1.08,0,1),exit=cut?40:18,join=cut?7:6,progress=clip((k-.32)/.68,0,1),b={x:a.ox+(exit-a.ox)*progress,y:a.oy+(join-a.oy)*clip(k/.32,0,1)+(i%3-1)*.48*k};
+ if(k>0){turnTo(a,b);a.x=b.x;a.y=b.y;a.path=[b];a.step=k*36+i}
+ a.fade=clip((1-k)*4,0,1)
+ }
+ if(cut)cam.x=48-u*5.5;
+}
+function sceneDraw(){
+ if(scene.leaving){
+ if(scene.party)scene.party.forEach((q,i)=>{
+ let u=clip((scene.time-i*.16)/1.5,0,1),r=q.route,n=u*(r.length-1),k=Math.floor(n),a=r[k],b=r[k+1]||a;
+ q.x=a.x+(b.x-a.x)*(n-k);q.y=a.y+(b.y-a.y)*(n-k);turnTo(q,b);q.path=[b];q.step=n*4;
+ c.save();c.globalAlpha=clip((1-u)*6,0,1);figure(q,['主角','奥托','格雷戈','小芬恩'].indexOf(q.name));c.restore()
+ })
+ for(let a of scene.actors){c.save();c.globalAlpha=a.fade;figure(a,0,true);c.restore()}return}
+ let s=scene,t=s.time,cut=s.kind==='cut',o=objs[cut?6:2];
+ for(let [i,a] of s.actors.entries()){
+ let [x,y]=P(a.x,a.y);
+ c.save();c.globalAlpha=a.fade;
+ if(cut&&i<3&&t>1.05&&t<3.45){c.translate(x,y);c.scale(1,.74);c.translate(-x,-y)}
+ figure(a,cut&&i<3?2:0,!!a.kind,cut&&i<3);
+ if(cut&&i<3){
+ if(t<1.1)glow([x,y-23*Z],35,'#ff8636aa');
+ else label([x,y-51*Z],t<3.45?'铁臂停摆':'被拘押','#ffe195');
+ if(t>3.1){let g=s.actors[i+3];line(P(a.x,a.y,18),P(g.x,g.y,18),'#b8b1a4',2)}
+ }
+ c.restore()
+ }
+ let [x,y]=P(o.x,o.y,35),k=clip(t/.95,0,1);
+ oval([x,y],19,14,'#352217','#ffc57a');line([x,y],[x+15*Z*Math.cos(k*8),y+10*Z*Math.sin(k*8)],'#ffce79',4);
+ label([x,y-29*Z],k>=1?'已泄压':'压力 '+Math.round(100*(1-k))+'%','#ffe5b7');
+ if(t>.8&&t<3.75){
+ c.save();for(let j=0;j<65;j++){
+ let d=t-.8-(j%17)*.065;if(d<0||d>1.75)continue;
+ let q=P(o.x+d*(cut?1.1:3.3),o.y+Math.sin(j*3.7)*d*1.5,28+d*(25+j%7*7));
+ c.globalAlpha=.34*(1-d/1.75);glow(q,18+d*58,'#e7ffffed')
+ }c.restore()}
+}
+
+function interact(id){
+if(containers.includes(id)||id>=100)return searchWindow(id);
+if(id===7&&S.f[7])return talk('守灵修女',S.f[7]==='shortcut'?'“你拿走了钥匙，我还得给他缝好袖口。”她低头整理着矿工的遗物。':S.f[7]==='protect'?'“他们走了。谢谢你替他守住最后一点尊严。”':'“回执我收好了。他的家人明早来接他。”',[['向她告别。',closeBox]]);
+if(id===15&&!S.f[6]&&sneaking())return talk('工棚 · 西侧旁路','钢板挡住了回收队的视线。你可以直接关断母管。<br><b>铁臂会停下，但三名老兵也将失去反抗的能力。</b>',[['[隐蔽 · 必成] 无声切断母管。',()=>{S.f[15]=1;beginScene('cut','潜行成功 · 远端关断')}],['只卸压，保留去母管决定的机会。',()=>done(15,1,'旁路已卸压，母管可安全关断。')],['先离开。',closeBox]],1);
+if(id>=12&&id<18){
+ if(S.f[id])return;
+ if(id===17){if(!sneaking())return toast('按 S 蹲下，沿风管潜行。');if(S.f[2])return toast('街门已经打开。');S.f[2]=S.f[17]=1;note('你和同伴钻进排风管。');return depart('vent','')}
+ if(id===15){let msg='旁路已卸压。操作共振母管将不再需要检定。';done(15,1,msg);return toast(msg)}
+}
+if(id>=30)return travel(doors().find(d=>d.id===id));
+if(id>=3&&id<=5&&S.p.some(p=>p.name===names[id-3]))return closeBox();
+let f=S.f,back=['暂时离开',closeBox];
+if(S.fight){let p=S.p[pick];if(id===10&&!f[10]&&p.act&&S.n<S.p.length){p.act=0;f[10]=1;for(let e of S.e)if(dist(e,objs[10])<4)hit(e,14);note('蒸汽管炸裂，热浪席卷桥头。');win();ui()}return}
+if(id===0)return talk('老烟枪 · 亚瑟',['老兵，听见了吗？整条街的旧铁臂都卡死了。','你家的老管家是我哥哥。他托我带你离开。','小时候你总问我，人死了为什么还要还债。','把手腕的烙印藏起来。铁鸦就在附近。','你看得懂孔位，告诉我，为什么签字栏是空的？','你要找的采药人被送进了浓度室。我们得先活过今晚。'][S.o]+'<br><br>他递来一截沾着机油的纸带。<br><b>0000-NULL　目标：亚瑟，以及你。物理抹除。</b><br>“先找奥托，铁柜里还有血清。门口的回收队快进来了。”',[['收起纸带，检查充气站。',closeBox],['谁签的命令？',()=>talk('亚瑟','“没人。差分机自己决定我们该死。”',[['那就让它算错一次。',closeBox]])]]);
+
+if(id===2&&S.f[2])return toast('街门已经打开。');
+if(id===2){
+ let silent=sneaking(),bonus=f[3]||S.j===2?10:3;
+ return talk('充气站 · 总阀','隔着铁门，能听见两名回收队员在给枪上膛。<br><b>'+(silent?'你还没被发现。等他们靠近排汽口，一次放尽压力就能逼退两人。':'机械手艺 d20 + '+bonus+'，难度 12。失败后守卫会破门。')+'</b>',[
+ [silent?'[潜行 · 必成] 等两人靠近，拧开总阀。':'[机械手艺] 开阀驱散回收队。',()=>{if(silent)return beginScene('gate','潜行成功 · 免检定');let roll=dice(20),msg='机械手艺 '+roll+' + '+bonus+' / 难度 12';if(roll+bonus>=12)return beginScene('gate',msg+' · 成功');note(msg+' · 失败，回收队破门。');talk('阀杆卡死了',msg+'。你没能拧动锈死的阀杆，门外两人听见了金属撞击声。',[['拔枪迎敌',()=>battle('entry')]])}],
+ ['拔枪，正面迎战。',()=>battle('entry')],[silent?'[潜行] 走排风管，绕到街上。':'离开总阀，准备潜行。',()=>silent?interact(17):closeBox()],back],1)}
+if(id>=3&&id<=5){let k=id-3;return talk(['奥托修士','铁颚 · 格雷戈','小芬恩'][k],['“圣齿轮在上！他们才刚还完利息，公司就要拆走整条胳膊。”胖修士把扳手别进腰间。','“见过一个人被自己的手掐死吗？”老兵的钢颚咔哒作响。','“别开枪！我只是个擦鞋的。去煤码头？我知道一条路。”'][k],[['一起走，加入小队。',()=>{let a=objs[id],p=hero(['奥托','格雷戈','小芬恩'][k],[2,0,1][k],a.x,a.y,[30,40,24][k]);if(!S.p.some(q=>q.name===p.name))S.p.push(p);syncParty();group=true;done(id,1,p.name+'加入小队。')}],back],k+1)}
+if(id===6&&f[6]==='cut')return showOutcome('cut');if(id===6){if(f[6]==='leave'){note('死去的老兵被铁臂拖着重新站起。');return battle('rust')}
+return talk('工棚 · 失控的铁臂','三个老兵跪在泥水里。失控的铁指正抓向身边的孩子。街对面，回收队举起枪。<br><b>切断母管能阻止误伤，但老兵将无力抵抗抓捕。</b>',[[f[15]?'[旁路已卸压 · 必成] 切断供气母管。':sneaking()?'[隐蔽 · 必成] 切断供气母管。':'[机械手艺 · 难度 12] 切断供气母管。',()=>{if(f[15]||sneaking())return beginScene('cut',f[15]?'旁路卸压 · 免检定':'隐蔽关断 · 免检定');let roll=dice(20),b=f[3]?9:3,msg='机械手艺 '+roll+' + '+b+' / 难度 12';if(roll+b>=12)return beginScene('cut',msg+' · 成功');note(msg+' · 失败');talk('母管仍在供气',msg+'。扳手打滑，警铃响起。回收队转身向你举枪。',[['掩护老兵，迎战回收队。',()=>battle('workers')]])}],['联手老兵反击回收队。',()=>battle('workers')],['绕道离开。',()=>{S.f[6]='leave';S.clock[1]++;S.clock[7]++;note('你把求救声留在了浓雾里。');depart('abandon','')}],back],2)}
+if(id===7){let pay=()=>{if(!f[16])S.cash=0;clinicExit('pay','矿工的债务已结清。',0)};return talk('缄默医馆 · 夺尸','修女握紧铁锹，守着刚断气的矿工。执事拿出拆卸锯。<br>“最后三期还没还清。人死了，合同可没死。”',[['威吓执事，保护遗体。',()=>{S.rep[1]++;S.med+=2;if(check(S.j===0||S.o===1?9:4,13))clinicExit('protect','执事退后一步，修女送来两支血清。',4);else{done(7,'protect','威吓失败，修女送来两支血清。',4);battle('clinic')}}],[f[16]?'出示捐款回执，结清欠款。':'支付全部 '+S.cash+' 克朗。',pay],...(f[3]?[['奥托伪造孔位，失败则支付全部余款。',()=>check(8,16)?clinicExit('fake','奥托伪造了清偿纸带。',0):pay()]]:[]),['默许拆卸，交换旁门钥匙。',()=>{S.rep[1]-=3;S.rep[2]--;clinicExit('shortcut','执事交出钥匙。格雷戈不再看你。',7)}],back])}
+if(id===8)return talk('气动邮管 · 幽灵指令','黄铜邮管不断吐出相同的纸带，每一份的签字栏都空着。',[['保留原始纸带。',()=>done(8,'proof','保留了无人签署的铁证。')],['篡改坐标，把追兵引向黑街。',()=>done(8,'redirect','黑街传来平民的惨叫。',7,7)],['炸毁邮管枢纽。',()=>done(8,'boom','地下邮管殉爆，增援指令中断。',2,3)],back],1);
+if(id===9){if(S.p.length<4)return toast('先找到奥托、格雷戈和小芬恩。按住 Tab 查看。');
+return talk('煤码头 · 最后一班吊桥','水冷机枪横扫桥头。亚瑟推开你，冲向泄压总阀。白雾炸开，机枪阵地崩塌。<br>一声步枪轰鸣，老人倒下，手里还捏着那半截纸带。',[['检查他的伤口。',()=>{S.dead=['亚瑟'];S.p.find(p=>p.name==='小芬恩').job=6;note('亚瑟永久死亡。小芬恩觉醒为雾生者。');talk('老亚瑟','<b>医疗判定　胸腔贯通，真死。凡人的医术无法令死者复生。</b><br>“小子……别让它……替你签字。”<br>芬恩的手指开始发光。周围每一枚铆钉都在震颤。',[['站起来，迎战铁鸦。',()=>battle('boss')]])}],back])}
+if(id===10)return toast('战斗中可点击引爆高压管线。');
+if(id===11){S.f.end=true;talk('账目平讫','吊桥缓缓落下。自动回执邮筒吐出最后一张卡片。<br><b>档案 0000-NULL　零号死账已确认全部物理抹除。</b><br>在这座城的大账本里，你已经是个死人了。差分机再也算不出你的下一步。<hr>'+summary(),[['继续探索',closeBox],['重新开始',start]])}}
+function summary(){return clocks.map((s,i)=>s+' '+S.clock[i]).join('　')+'<br>奥托 / 格雷戈 / 芬恩　'+S.rep.join(' / ')+'<br>真死名单　'+(S.dead.join('、')||'无')+'<hr>'+S.history.join('<br>')}
+
+
+const containers=[1,12,13,14,16];
+function stays(o){return inside(o.x)&&(containers.includes(o.id)||[2,6,7,8,15,17].includes(o.id))}
+function residents(){return S.zone===1&&(!S.f[6]||S.f[6]==='fight')?S.vets:[]}
+function veterans(){return [[47,5],[48,9],[46,8]].map(([x,y],i)=>({...hero(['老兵·赫克','老兵·鲁本','老兵·伊森'][i],0,x,y,18),ally:true,angle:-.3}))}
+function support(){
+ S.supported=true;
+ const live=residents().filter(q=>q.hp>0);
+ if(!live.length||!S.e.length)return;
+ live.forEach((a,i)=>{
+ let e=S.e[i%S.e.length],d=dice(4)+2;
+ fire(a,e,'gun',()=>{if(e.hp<=0||S.fight!=='workers')return;log(a.name+' 支援射击 → '+e.name+'　−'+d);hit(e,d);win()})});
+ ui()
+}
+function active(o){return inside(o.x)&&!(o.id>=3&&o.id<=5&&S.p.some(p=>p.name===names[o.id-3]))&& (!S.f[o.id]||S.f[o.id]==='leave'||o.id===7||o.id===6&&S.f[6]==='cut'||o.id===15&&S.f[15]&&S.sneak&&!S.f[6]||containers.includes(o.id))&&!(o.id===17&&S.f[2])&&!(o.id===0&&S.dead.length)&&(!S.fight||o.id===10)}
+function floorAt(x,y){return inside(x)&&y>=1&&y<=zone().rows&&!(S.zone===0&&x<=8&&y>9)&&!(S.zone===2&&x>91&&(y<5||y>9))}
+function openTile(x,y){return floorAt(x,y)&&(S.zone!==0||x<8||S.f[2]&&(x!==8||y===5||y===6))&&(S.zone!==2||x<=83||S.f[9]||S.fight==='boss')&&!walls.some(([a,b])=>x===a&&y===b)}
+function path(p,b){
+let q=[{x:Math.round(p.x),y:Math.round(p.y),r:[]}],seen=new Set,occupied=patrol().concat(residents()).filter(e=>e!==p);
+for(let a of q){if(a.x===b.x&&a.y===b.y)return a.r;
+for(let [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){let x=a.x+dx,y=a.y+dy,k=x*32+y;if(openTile(x,y)&&!seen.has(k)&&!occupied.some(e=>e.x===x&&e.y===y)){seen.add(k);q.push({x,y,r:a.r.concat({x,y})})}}}return null}
+function issue(b){if(shots.length||pendingStrike)return;
+if(!S.fight&&b.kind)return pointEnemy(b);if(S.fight&&b.kind&&!S.e.includes(b))return toast('该守卫未参战');
+if(paused||S.fight&&S.n>=S.p.length)return;
+let p=S.p[pick];if(S.fight){if(p.path.length)return;if(b.id===10)return interact(10);if(S.e.includes(b)){if(mode===4)return toast('选择右侧队友头像使用血清');return attack(b)}
+let r=path(p,b);if(!r||r.length>p.move||patrol().concat(residents(),S.p.filter(a=>a!==p)).some(e=>dist(e,b)<.4))return toast('超出移动范围或位置被占用');p.move-=r.length;p.path=r;if(r.length)log(p.name+' 移动 '+r.length+' 格，剩余 '+p.move+' 格。');ui();return}
+if(!inside(b.x))return;if(!S.zone&&!S.f[2]&&b.x>=8)b=objs[2];else if(S.zone===2&&!S.f[9]&&b.x>83)b=objs[9];
+let r=path(p,b);if(!r)return toast('这里无法通行');
+if(([0,2,3,4,5,6,7].includes(b.id)||containers.includes(b.id)||b.id>=100)&&r.length)r.pop();
+target=b.id==null?null:{id:b.id,n:pick};p.path=r;follow=true;
+if(group){
+let leader=r.at(-1)||p,used=[leader,b,...objs.filter(active)];
+S.p.forEach((a,i)=>{if(i===pick)return;let n=(i-pick+S.p.length)%S.p.length,ideal=S.line?[-n,0]:[[-1,1],[-1,-1],[-2,0]][n-1];
+for(let [dx,dy] of [ideal,[-1,0],[0,1],[0,-1],[1,0],[1,1],[1,-1],[-2,1],[-2,-1],[0,2],[0,-2]]){
+ let t={x:Math.round(leader.x)+dx,y:Math.round(leader.y)+dy};if(!openTile(t.x,t.y)||used.some(q=>dist(q,t)<.5))continue;
+ let route=path(a,t);if(route){a.path=route;used.push(t);break}
+}})}}
+function battle(kind){
+page='main';skillPage=0;
+let post=kind==='rust'?'workers':kind;
+S.e=post==='boss'?guards(post):S.posts[post];
+S.surprise=S.sneak&&hidden();S.sneak=false;pendingStrike=null;S.fight=kind;S.round=1;S.freshRound=true;S.supported=false;target=null;group=false;S.n=0;
+if(kind==='entry'){S.f[2]=1;log('门闩断裂，街门敞开。')}if(kind==='workers'){S.f[6]='fight';log('三名老兵加入战斗，每轮在小队之后支援。');let a=S.vets[0],e=S.e[1];fire(a,e,'gun',()=>{hit(e,3);log(a.name+' 掩护射击 · 回收枪手 −3')})};if(kind==='rust')S.f[6]='rust';
+S.p.forEach(p=>{p.path=[];p.x=Math.round(p.x);p.y=Math.round(p.y);if(kind==='boss'){p.hp=Math.min(p.max,p.hp+8);p.ammo=capacity(p)}});
+log(S.surprise?'隐蔽突袭！首轮命中 +2。':'战斗开始！选择武器或战技，再点敌人。');turn();closeBox()}
+function turn(){while(S.n<S.p.length&&S.p[S.n].hp<=0)S.n++;
+if(S.n>=S.p.length){enemyDelay=.7;mode=0;ui();return}
+pick=S.n;if(S.freshRound){refill();S.freshRound=false;log('第 '+S.round+' 轮开始')}log(S.p[pick].name+'的回合');follow=true;mode=0;ui()}
+function hit(q,d){if(q.hp<=0)return;q.hp-=d;if(q.hp<=0&&q.kind)leaveBody(q);fx.push({x:q.x,y:q.y,d,life:1.2});if(q.hp<=0)log(q.name+(S.p.includes(q)||q.ally?'重伤休克':'倒下了'))}
+
+let audioCtx,muted=false;
+function audioOn(){try{audioCtx??=new AudioContext();if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
+addEventListener('pointerdown',audioOn);addEventListener('keydown',audioOn);
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'静音':'音效'};
+function sound(type){
+ let ac=audioCtx;if(!ac||muted)return;
+ let t=ac.currentTime,len=type==='gun'?.34:.22,buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*len),ac.sampleRate),a=buf.getChannelData(0);
+ for(let i=0;i<a.length;i++){let x=i/ac.sampleRate;a[i]=((Math.random()*2-1)*Math.exp(-x*(type==='gun'?23:48))+.55*Math.sin(x*(type==='magic'?2450+4000*x:type==='blade'?1200:740/(1+6*x)))*Math.exp(-x*16))*.38}
+ let src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start()
+}
+function fire(from,to,type,impact,miss=false,skill=null){
+ turnTo(from,to);let start=T+Math.max(0,...shots.map(s=>s.start+.38-T));
+ shots.push({from,to,type,skill,start,impact,miss,fired:false,landed:false})
+}
+function updateShots(){
+ for(let s of shots){let age=T-s.start;
+ if(age>=.14&&!s.fired){s.fired=true;sound(s.type)}
+ if(age>=.24&&!s.landed){s.landed=true;s.impact();ui()}}
+ shots=shots.filter(s=>T-s.start<(s.skill!=null?.79:.6))
+}
+function weapon(q,i,enemy){
+ let shot=shots.find(s=>s.from===q&&T>=s.start&&T-s.start<.55),u=shot?T-shot.start:0;
+ let dir=q.angle??(enemy?Math.PI:0),swing=q.path?.length?Math.sin(q.step||0)*.24:0;
+ let [x,y]=P(q.x,q.y,25),[a,b]=shot?P(shot.to.x,shot.to.y,24):[x+26*Math.cos(dir+swing),y+23*Math.sin(dir+swing)-4];
+ let aim=Math.atan2(b-y,a-x),kick=u>.14?Math.exp(-13*(u-.14)):0;
+ c.save();c.translate(x,y);c.scale(Z,Z);c.rotate(aim+(a>=x?1:-1)*((shot?Math.max(0,1-u/.14)*.6:0)-kick*.38));c.translate(-kick*8,0);
+ let blade=shot?shot.type==='blade':q.slot==='hand'||enemy&&/打手|锈骸/.test(q.name);
+ if(blade){if(shot)c.rotate(clip(12*(u-.24),-1.5,1.4));else c.rotate(Math.cos(dir)>0?-.6:.6);
+ let kind=enemy?'hammer':gear(q,false).icon;
+ line([-4,0],[10,0],'#855534',4);
+ if(kind==='hammer'){line([5,0],[26,0],'#b49261',4);line([25,-8],[25,8],'#755c42',10);line([28,-8],[28,8],'#ebbc72',3)}
+ else{let len=kind==='knife'?21:34;line([8,-5],[8,5],'#d2ae62',3);line([10,0],[len,0],'#d4e6e4',4);if(kind==='sword')for(let j=13;j<len;j+=4)line([j,1],[j-2,4],'#d5a355',2)}}
+ else if(shot&&['magic','heal'].includes(shot.type)){ovalLocal(10,0,5,'#afefdb')}
+ 
+ else{line([-8,0],[25,0],'#151819',6);line([4,-1],[!enemy&&gear(q,true).icon==='rifle'?36:27,-1],'#d6b780',2);line([-7,0],[5,0],'#855030',4);line([1,0],[1,6],'#352b20',4);ovalLocal(1,4,3,'#b99165');ovalLocal(12,3,3,'#ba8b58')}
+ c.restore()
+}
+function ovalLocal(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function effects(){
+ for(let s of shots){
+ flourish(s);if(s.type==='heal')continue;let age=T-s.start-.14;if(age<0)continue;
+ let [x,y]=P(s.from.x,s.from.y,25),[a,b]=P(s.to.x,s.to.y,24);if(s.miss)b-=35*Z;
+ let d=Math.hypot(a-x,b-y)||1,dx=(a-x)/d,dy=(b-y)/d,magic=s.type==='magic',col=magic?'#68fff8':'#ffc35b',g=magic?'#50efedbd':'#ff9d2fb0',u=x+dx*24*Z,w=y+dy*24*Z;
+ c.save();c.globalCompositeOperation='lighter';
+ if(s.type==='blade'){c.strokeStyle='#ffcd82';c.lineWidth=4*Z;c.globalAlpha=Math.max(0,1-age*5);c.beginPath();let r=Math.atan2(dy,dx);c.arc(x,y,35*Z,r-.9,r+.9);c.stroke()}
+ else{
+ if(age<.105){glow([u,w],68,g);for(let j=0;j<9;j++){let l=j*2.4;line([u,w],[u+Z*Math.cos(l)*(9+j*2),w+Z*Math.sin(l)*(9+j*2)],col,2)}
+ let k=age/.1,h=Math.max(0,k-.38),pt=k=>[u+(a-u)*k,w+(b-w)*k];line(pt(h),pt(k),col,magic?6:3);line(pt(h),pt(k),'#fffae6',1.5);glow(pt(k),18,g)}
+ c.globalAlpha=Math.max(0,1-age*2.4);for(let j=0;j<5;j++)glow([u+Z*(age*42*dx+j*2),w-Z*age*(48+10*j)],6+age*28,'#c1bbc35a');
+ if(!magic)line([x-Z*age*62,y+Z*(age*age*260-age*105)],[x-Z*age*62+5,y+Z*(age*age*260-age*105)+3],'#edb855',2)}
+ let h=age-.1;if(h>=0&&!s.miss){c.globalAlpha=Math.max(0,1-h*3.1);glow([a,b],44,g);
+ for(let j=0;j<14;j++){let l=j*2.4,r=Z*(4+h*(55+j*9));line([a+Math.cos(l)*r*.5,b+Math.sin(l)*r*.5],[a+Math.cos(l)*r,b+Math.sin(l)*r+Z*h*h*140],col,1.7)}}
+ c.restore();if(h>=0&&s.miss)label([a,b-10],'未命中')
+ }}
+
+
+function baseGear(p,ranged=p.slot!=='hand'){
+ if(ranged){
+ let rifle=p.name==='格雷戈'||p.name==='主角'&&S.rifle;
+ return rifle?{name:'军用步枪',die:10,plus:6,reach:10,icon:'rifle'}:{name:p.name==='小芬恩'?'旧式转轮枪':'转轮手枪',die:8,plus:5,reach:8,icon:'gun'}
+ }
+ let [name,die,plus,icon]=[['链锯剑',10,7,'sword'],['折刃短刀',6,7,'knife'],['气压扳手',8,7,'hammer'],['黄铜短杖',6,5,'hammer'],['圣堂重锤',10,8,'hammer'],['铁头手杖',6,6,'hammer'],['防身匕首',6,5,'knife'],['灰林猎刀',8,6,'knife']][p.job];
+ return {name,die,plus,reach:1.5,icon}
+}
+
+const slots={gun:'枪械',hand:'随身兵器',armor:'护甲',trinket:'饰品'};
+function supplies(id){
+ let types={
+ carbine:['gun','短管气步枪','rifle',{reach:9,die:10,plus:4,cap:4,accuracy:1}],
+ scatter:['gun','双管霰弹枪','gun',{reach:4,die:12,plus:9,cap:2}],
+ rifle:['gun','军用步枪','rifle',{reach:10,die:10,plus:6,cap:6,accuracy:1}],
+ axe:['hand','铆钉斧','sword',{reach:1.5,die:8,plus:8}],
+ maul:['hand','锅炉重锤','hammer',{reach:1.5,die:12,plus:8,accuracy:-1}],
+ coat:['armor','旧皮外套','armor',{def:0}],
+ plate:['armor','铆接胸甲','armor',{def:3,steps:-1}],
+ vest:['armor','衬钢背心','armor',{def:1}],
+ lens:['trinket','黄铜瞄镜','lens',{aim:1}],
+ boots:['trinket','发条足环','move',{steps:1}]
+ };
+ let [slot,name,icon,stats]=types[id];return {slot,name,icon,...stats,...(slot==='gun'?{ammo:stats.cap,jam:false}:{})}
+}
+function ensureGear(p){
+ if(p.equip)return;
+ let gun={...baseGear(p,true),slot:'gun',cap:6,ammo:p.ammo??6,jam:!!p.jam};
+ gun.accuracy=gun.icon==='rifle'?1:0;
+ p.equip={gun,hand:{...baseGear(p,false),slot:'hand'},armor:supplies('coat'),trinket:null}
+}
+function kit(){
+ initSearch();
+ if(!S.pack){
+ S.pack=['carbine','axe','vest','lens'].map(supplies);
+ if(S.f[1])S.pack.push(supplies('scatter'));
+ if(S.f[12])S.pack.push(supplies('maul'),supplies('plate'));
+ if(S.f[13])S.pack.push(supplies('boots'))
+ }
+ S.p.forEach(ensureGear)
+}
+function gear(p,ranged=p.slot!=='hand'){return p.equip?.[ranged?'gun':'hand']||baseGear(p,ranged)}
+function capacity(p){return gear(p,true).cap||6}
+function stat(p,k){return Object.values(p.equip||{}).reduce((n,s)=>n+(s?.[k]||0),0)}
+function defense(p){return [15,14,14,12,17,13,12,14][p.job]+stat(p,'def')+(p.guard||0)}
+function pace(p){return 5+stat(p,'steps')}
+function loot(...ids){let found=ids.map(supplies);S.pack.push(...found);log('放入背包 · '+found.map(a=>a.name).join('、'),'misc')}
+function syncGun(p){let w=gear(p,true);w.ammo=p.ammo;w.jam=!!p.jam}
+function weaponText(w){
+ if(!w)return '空槽';
+ if(w.die)return (w.plus+1)+'–'+(w.die+w.plus)+' 伤害'+(w.slot==='gun'?' · '+w.reach+' 格':'')+(w.accuracy?' · 命中 '+signed(w.accuracy):'');
+ return [['def','护甲'],['aim','射击命中'],['steps','移动']].filter(([k])=>w[k]).map(([k,s])=>s+' '+signed(w[k])).join(' · ')||'无额外加成'
+}
+function signed(n){return n>0?'+'+n:String(n)}
+function equipBlock(i){
+ if(!S.fight)return '';
+ if(S.n!==i||S.p[i].hp<=0)return '仅当前行动角色可以换装';
+ if(shots.length||pendingStrike||S.p[i].path.length)return '动作进行中';
+ if(!S.p[i].quick)return '本轮附赠动作已用完';
+ return ''
+}
+function switchGear(i,index,slot){
+ let p=S.p[i],item=index>=0?S.pack[index]:null;
+ if(!p||index>=0&&!item||equipBlock(i)||item&&item.slot!==slot||!item&&(!['armor','trinket'].includes(slot)||!p.equip[slot]))return false;
+ syncGun(p);let old=p.equip[slot],before=pace(p);
+ if(item)S.pack.splice(index,1);
+ if(old)S.pack.push(old);
+ p.equip[slot]=item;
+ if(slot==='gun'){p.ammo=item.ammo;p.jam=!!item.jam}
+ if(slot==='gun'||slot==='hand')p.slot=slot;
+ if(S.fight){p.quick=0;let diff=pace(p)-before;p.limit=Math.max(0,p.limit+diff);p.move=Math.max(0,p.move+diff)}
+ mode=0;log(p.name+(item?' 装备了 '+item.name+(old?'，换下 '+old.name:''):' 卸下 '+old.name)+(S.fight?' · 附赠 −1':''),'misc');ui();return true
+}
+
+const stockNames={cash:'克朗',parts:'废零件',med:'凝血血清'};
+function stack(key,n){return {key,name:stockNames[key],qty:n,icon:{cash:'lens',parts:'hammer',med:'med'}[key]}}
+function documentItem(id){
+ return {doc:id,name:id===14?'巡夜人手记':'义肢捐款回执',icon:'skill',text:id===14?'南面是老兵营地，北面亮绿灯的是医馆。':'矿工的义肢款已经募齐。向守灵修女出示，便可结清欠款。'}
+}
+function startingContents(id){
+ switch(id){
+ case 1:return [supplies('scatter'),stack('med',2),stack('parts',3)];
+ case 12:return [supplies('maul'),supplies('plate'),stack('parts',3)];
+ case 13:return [supplies('boots'),stack('med',2)];
+ case 14:case 16:return [documentItem(id)];
+ default:return []
+ }
+}
+function initSearch(){
+ S.bodies??=[];S.stores??={};S.documents??=[];
+ for(let id of containers)if(!S.stores[id]){
+ S.stores[id]={opened:!!S.f[id],items:S.f[id]?[]:startingContents(id)};
+ if(S.f[id]&&[14,16].includes(id))S.documents.push(documentItem(id))
+ }
+}
+function enemyDrops(q){
+ if(q.name.includes('猎犬')||q.name==='锈骸')return [stack('parts',3)];
+ let items=[stack('cash',q.name==='铁鸦队长'?12:3)];
+ if(q.name==='铁鸦队长')items.push(supplies('rifle'),supplies('lens'));
+ else if(q.name==='重甲卫兵')items.push(supplies('plate'));
+ else if(q.name.includes('打手'))items.push(supplies('axe'));
+ else items.push(stack('med',1),stack('parts',1));
+ return items
+}
+function leaveBody(q,z=S.zone){
+ if(q.bodyId!=null||!q.kind)return;
+ q.bodyId=100+S.bodies.length;
+ let body={id:q.bodyId,x:q.x,y:q.y,zone:z,name:q.name+(q.name.includes('猎犬')?'残骸':'的尸体'),machine:q.name.includes('猎犬'),dir:q.angle||0};
+ S.bodies.push(body);S.stores[body.id]={items:enemyDrops(q),opened:false};
+ log(q.name+' 倒地，战后可搜索。','fight')
+}
+function hereBodies(){return S.bodies.filter(a=>a.zone===S.zone)}
+function source(id){return id>=100?S.bodies[id-100]:objs[id]}
+function contentsLabel(id){
+ let s=S.stores[id];if(!s?.opened)return '';
+ return s.items.length?' · 剩余 '+s.items.length+' 项':' · 空'
+}
+function backpackRows(){return [...S.pack,...Object.keys(stockNames).filter(k=>S[k]>0).map(k=>stack(k,S[k])),...S.documents]}
+function transfer(id,item,intoPack,amount){
+ let box=S.stores[id];if(!box||S.fight||!item)return '';
+ let n=Math.min(item.qty||1,amount??(item.qty||1)),left=box.items;
+ if(intoPack){
+ let i=left.indexOf(item);if(i<0)return '';
+ if(item.key)S[item.key]+=n;
+ else if(item.doc){S.documents.push(item);note(item.name+' · '+item.text)}
+ else S.pack.push(item);
+ if(n===(item.qty||1))left.splice(i,1);else item.qty-=n
+ }else{
+ if(item.doc||item.key==='cash')return '';
+ if(item.key){
+ if(S[item.key]<n)return '';S[item.key]-=n;
+ let old=left.find(a=>a.key===item.key);if(old)old.qty+=n;else left.push(stack(item.key,n))
+ }else{let i=S.pack.indexOf(item);if(i<0)return '';S.pack.splice(i,1);left.push(item)}
+ }
+ if(id===14||id===16)S.f[id]=S.documents.some(d=>d.doc===id)?1:0;
+ else if(id<100)S.f[id]=left.length?0:1;
+ let msg=(intoPack?source(id).name+' → 共享背包':'共享背包 → '+source(id).name)+'　'+item.name+' × '+n;
+ log(msg,'misc');return msg
+}
+function searchWindow(id){
+ if(S.fight||!source(id)||!S.stores[id])return;
+ let store=S.stores[id],lastMsg='选择物品查看详情，再点击下方按钮转移。';
+ if(!store.opened){store.opened=true;log('搜索 '+source(id).name+' · '+store.items.map(a=>a.name+' × '+(a.qty||1)).join('、'))}
+ wide('搜索 · '+source(id).name,'<div class="lootPair"><div><div class="lootHead" id="fromTitle"></div><div class="lootList" id="outside"></div></div><div><div class="lootHead" id="toTitle"></div><div class="lootList" id="insidePack"></div></div></div><div id="readout" class="detail"></div><div class="strip"><button id="allLoot" class="equipNow">全部拿取 →</button><button id="toBag">管理装备 · I</button><small>也可双击物品快速转移整组，Esc 关闭。</small></div>');
+ function render(){
+ let bagItems=backpackRows(),sel=null;
+ $('fromTitle').textContent='容器内　'+store.items.length+' 项';
+ $('toTitle').textContent='共享背包　·　'+S.cash+' 克朗　'+S.med+' 血清　'+S.parts+' 零件';
+ $('allLoot').disabled=!store.items.length;
+ $('readout').textContent=lastMsg;
+ for(let from of [true,false]){
+ let el=$(from?'outside':'insidePack'),rows=from?store.items:bagItems,scroll=el.scrollTop;el.innerHTML='';
+ if(!rows.length)el.textContent=from?'已经空了。留在这里的物品会保存在原处。':'共享背包里没有可转移的物品。';
+ for(let it of rows){
+ let btn=document.createElement('button');btn.className='piece';
+ btn.innerHTML=it.slot?piece(it,it.slot):icon(it.icon)+'<b>'+it.name+' × '+(it.qty||1)+'</b><small>'+(it.doc?'任务文书':it.key==='med'?'回复 15 点生命':it.key==='parts'?'现场维修':'货币')+'</small>';
+ function move(n){let msg=transfer(id,it,from,n);if(!msg)return;lastMsg=msg;render()}
+ btn.ondblclick=()=>move();
+ btn.onclick=()=>{
+ if(sel)sel.className='piece';sel=btn;btn.className='piece on';
+ let out=$('readout');out.innerHTML='<b>'+it.name+'</b>　'+(it.text|| (it.slot?weaponText(it):'数量 '+it.qty))+'<div class="strip" id="choicesLoot"></div>';
+ if(!from&&(it.doc||it.key==='cash')){$('choicesLoot').textContent='任务文书与钱袋随队保管。';return}
+ let a=document.createElement('button');a.className='equipNow';a.textContent=from?'放入共享背包 →':'← 放回容器';a.onclick=()=>move();$('choicesLoot').append(a);
+ if(it.qty>1){let one=document.createElement('button');one.textContent=from?'只拿 1 件':'只放 1 件';one.onclick=()=>move(1);$('choicesLoot').append(one)}
+ };el.append(btn)
+ }el.scrollTop=scroll
+ }
+ }
+ $('allLoot').onclick=()=>{let moved=store.items.slice();for(let it of moved)transfer(id,it,true);lastMsg='已放入共享背包　'+moved.map(it=>it.name+' × '+(it.qty||1)).join('、');render()};
+ $('toBag').onclick=()=>bag();render()
+}
+function drawBody(o){
+ let [x,y]=P(o.x,o.y);c.save();c.translate(x,y);c.rotate(o.id%2?.34:-.32);
+ oval([0,0],28,10,'#05090b99');
+ if(o.machine){oval([0,-2],14,8,'#65583f','#13191c');oval([14,0],6,5,'#69645b');for(let j of [-1,1])line([j*7*Z,0],[j*15*Z,8*Z],'#907b52',4)}
+ else{
+ for(let j of [-1,1]){line([-3*Z,j*3*Z],[-22*Z,(j*6+1)*Z],'#161d20',6);line([6*Z,j*4*Z],[j*9*Z,j*11*Z],'#704237',4)}
+ oval([2*Z,0],12,7,'#71463a','#1a2224');line([-4*Z,-6*Z],[4*Z,6*Z],'#ab804e',3);oval([18*Z,-Z],6,6,'#84766a','#12191a');oval([20*Z,-4*Z],7,4,'#394346','#171d1e')
+ }
+ c.restore();
+ if(o.inert&&!scene&&tab)label([x,y-22*Z],'老兵 · 铁指颤动','#f2bc74');
+ if(!o.inert&&!S.fight&&!scene&&(tab||dist(o,S.p[pick])<4)){
+ let filled=S.stores[o.id].items.length;
+ oval([x,y],29,12,null,filled?'#cda960':'#6d827c');
+ label([x,y-22*Z],o.name+contentsLabel(o.id),filled?'#eac789':'#a4b4ae')
+ }
+}
+
+function piece(w,slot){
+ return icon(w?.icon||'skill')+'<b>'+(w?.name||slots[slot]+' · 空')+'</b><small>'+weaponText(w)+(w?.slot==='gun'?(w.jam?' · 卡壳':' · '+w.ammo+'/'+w.cap+' 发'):'')+'</small>'
+}
+function bag(i=pick,filter='all',idx=null,feedback=''){
+ kit();let p=S.p[i];syncGun(p);
+ wide('小队行囊','<div id="roster" class="strip"></div><div class="satchel"><div><b>'+p.name+'　·　'+jobs[p.job]+'</b><p>生命 '+p.hp+'/'+p.max+'　护甲 '+defense(p)+'　移动 '+pace(p)+'</p><div id="slots" class="slots"></div></div><div><b>共享背包　'+S.pack.length+' 件</b>　<small>克朗 '+S.cash+'　血清 '+S.med+'　废零件 '+S.parts+'</small><div class="strip" id="bagTabs"></div><div class="packs" id="packs"></div><div class="detail" id="detail"></div></div></div><small>选择队员和背包物品进行比较。换下的装备会回到共享背包。'+(S.fight?'战斗中换装消耗一次附赠动作。':'按 I 或 Esc 返回。')+'</small>');
+ function btn(id,html,fn,cls=''){let b=document.createElement('button');b.innerHTML=html;b.className=cls;b.onclick=fn;$(id).append(b);return b}
+ S.p.forEach((q,n)=>btn('roster',q.name,()=>bag(n),i===n?'on':''));
+ for(let [k,s] of Object.entries(slots)){
+ let it=p.equip[k];btn('slots','<small>'+s+(it&&it===gear(p)?' · 当前持用':'')+'</small>'+piece(it,k),()=>bag(i,k,-1),'piece'+(filter===k?' on':''))}
+ for(let [k,s] of Object.entries({all:'全部',...slots}))btn('bagTabs',s,()=>bag(i,k),filter===k?'on':'');
+ let count=0;
+ S.pack.forEach((it,n)=>{if(filter!=='all'&&it.slot!==filter)return;count++;btn('packs',piece(it,it.slot),()=>bag(i,filter,n),'piece'+(idx===n?' on':''))});
+ if(filter==='all')for(let doc of S.documents){count++;btn('packs',icon('skill')+'<b>'+doc.name+'</b><small>任务文书 · 阅读</small>',()=>{$('detail').textContent=doc.text},'piece')}
+ if(!count)$('packs').textContent='背包里没有这类备用装备。';
+ let item=idx!=null&&idx>=0?S.pack[idx]:null,slot=item?.slot||filter,old=p.equip[slot],reason=equipBlock(i),d=$('detail');
+ d.innerHTML=feedback?'<b>'+feedback+'</b>':'';
+ if(item){
+ let delta=[['plus','最低伤害'],['max','最高伤害'],['accuracy','命中'],['reach','射程'],['cap','弹仓'],['def','护甲'],['steps','移动'],['aim','射击命中']].map(([k,s])=>{
+ let val=w=>k==='max'?(w?.die||0)+(w?.plus||0):w?.[k]||0,n=val(item)-val(old);
+ return n?'<span class="'+(n>0?'pos':'neg')+'">'+s+' '+signed(n)+'</span>':''}).filter(Boolean).join('　');
+ d.innerHTML+='<b>'+item.name+'　→　'+p.name+'</b><p>替换 '+(old?.name||'空槽')+'　'+(delta||'属性相同')+'</p>';
+ btn('detail',reason||('装备'+(S.fight?' · 附赠 −1':'')),()=>{if(switchGear(i,idx,slot))bag(i,filter,null,'已装备 '+item.name)},'equipNow').disabled=!!reason
+ }else if(idx===-1&&old){
+ d.innerHTML+='<p>'+old.name+'　'+weaponText(old)+'</p>';
+ if(['armor','trinket'].includes(slot))btn('detail',reason||'卸下并放入背包',()=>{if(switchGear(i,-1,slot))bag(i,slot,null,'已卸下 '+old.name)}).disabled=!!reason;
+ else btn('detail','切换为当前武器',()=>{p.slot=slot;mode=0;ui();bag(i,filter,null,'当前持用 '+old.name)}).disabled=!!S.fight&&(i!==S.n||!p.act||!!shots.length||!!pendingStrike)
+ }else if(!feedback)d.textContent=reason||'点击右侧物品，查看换装前后的变化。'
+}
+$('bag').onclick=()=>{if(shots.length||pendingStrike||S.p.some(p=>p.path.length)&&S.fight)return toast('请等当前动作结束');bag()};
+
+function refill(){for(let p of S.p){p.act=1;p.quick=1;p.guard=p.focus=0;p.move=p.wear<30&&dice(20)<6?2:pace(p);p.limit=p.move}}
+function attack(e){
+if(shots.length)return;
+let p=S.p[pick],s=mode===2,d=dist(p,e),close=[0,2,4].includes(p.job),magic=s&&[3,6].includes(p.job),gun=s?!magic&&!close:p.slot!=='hand',w=gear(p,gun);
+if(!p.act)return toast('行动已用完，空格结束回合');if(!magic&&!gun&&d>1.5)return approach(p,e);if(d>(magic?10:w.reach))return toast('目标太远，请先移动');if(gun&&(p.jam||!p.ammo))return toast('请先装填排障');
+if(gun)p.ammo--;p.act=0;let roll=dice(20),bonus=7+(S.surprise&&S.round===1?2:0)+(s?3:0)+(magic?0:w.accuracy||0)+(gun?stat(p,'aim')+(p.focus||0):0),ac=e.name==='重甲卫兵'?15:12;
+if(gun&&roll===1){p.jam=true;log(p.name+' · '+w.name+' 卡壳。可用附赠动作排障。')}
+else {let ok=magic||roll+bonus>=ac;fire(p,e,magic?'magic':gun?'gun':'blade',()=>{if(ok){let dmg=((magic?dice(8)+5:dice(w.die)+w.plus)+(s?5:0))*(roll===20?2:1);if(gun&&ac===15)dmg=Math.max(2,dmg-5);log(p.name+' · '+(s?skills[p.job]:w.name)+(S.surprise&&S.round===1?'（潜袭 +2）':'')+' d20('+roll+')+'+bonus+' 命中'+e.name+'，伤害 '+dmg);hit(e,dmg);
+if(magic){S.clock[6]++;for(let a of S.e)if(a!==e&&dist(a,e)<2.5){log(a.name+' 受到以太溅射，伤害 6');hit(a,6)}if(p.job===6&&!check(4,10)){p.hp=Math.max(1,p.hp-5);log('以太过载，反噬 5 点。')}}
+if(s&&(p.name==='格雷戈'||!pick&&!S.o))p.wear=Math.max(0,p.wear-12)}
+else log(p.name+' · '+(s?skills[p.job]:w.name)+' 对 '+e.name+' '+(S.surprise&&S.round===1?'潜袭 +2 · ':'')+'d20('+roll+') + '+bonus+' 对抗 AC '+ac+'，未命中。');win()},!ok,s?p.job:null)}mode=0;ui()}
+function win(){S.e=S.e.filter(e=>e.hp>0);if(S.e.length)return;
+if(S.fight==='workers'){S.rifle=true;loot('rifle');S.clock[2]++;note('老兵赠予军用步枪。铁鸦收到增援警报。')}
+if(S.fight==='boss'){S.f[9]=1;note('铁鸦小队被击溃。前往桥头绞盘。')}
+S.fight='';pick=mode=0;group=true;S.p.forEach(p=>{if(p.hp<=0){p.hp=5;p.wear=Math.max(0,p.wear-15)}p.ammo=capacity(p);p.jam=false;p.guard=p.focus=0;p.path=[]});toast('战斗胜利');log('恢复实时探索。')}
+function enemies(){
+for(let e of S.e){let p=S.p.concat(S.fight==='workers'?residents():[]).filter(p=>p.hp>shots.filter(a=>a.to===p).reduce((n,a)=>n+(a.damage||0),0)).sort((a,b)=>dist(a,e)-dist(b,e))[0];if(!p)break;let melee=/猎犬|打手|锈骸/.test(e.name);
+if(dist(e,p)>(melee?1.5:6)){let r=path(e,p)||[],q=r[Math.min(r.length-2,melee?2:1)];if(q&&!S.p.concat(residents()).some(a=>dist(q,a)<.5)){turnTo(e,q);Object.assign(e,q)}}
+if(dist(e,p)<=(melee?1.6:7)){let d=dice(20),ac=defense(p)+(walls.some(([x,y])=>dist({x,y},p)<1.2)?2:0);
+let ok=d+4>=ac,dmg=ok?dice(5)+(e.name==='铁鸦队长'?4:1):0;fire(e,p,melee?'blade':'gun',()=>{if(ok){if(d===20)p.wear=Math.max(0,p.wear-15);log(e.name+'击中'+p.name+'，伤害 '+dmg);hit(p,dmg)}else log(e.name+' d20('+d+')，未命中。')},!ok);shots[shots.length-1].damage=dmg}}
+S.resolve=true;finishEnemies()}
+function finishEnemies(){if(shots.length)return;S.resolve=false;
+if(!S.p.some(p=>p.hp>0))return talk('浓雾吞没了你','小队全员倒下。纸带仍在不断打印。',[['重整小队，继续战斗',()=>{S.p.forEach(p=>{p.hp=p.max;p.ammo=capacity(p);p.jam=false});S.med=Math.max(S.med,3);S.freshRound=true;S.n=0;turn();closeBox()}],['重新开始',start]]);
+S.round++;S.freshRound=true;S.supported=false;S.n=0;turn()}
+function heal(p){if(shots.length)return;if(!p||!S.med||p.hp>=p.max||S.fight&&!S.p[pick].quick)return toast('现在无法使用血清');S.med--;p.hp=Math.min(p.max,Math.max(0,p.hp)+15);if(S.fight)S.p[pick].quick=0;mode=0;log(p.name+' 使用血清，当前生命 '+p.hp+'/'+p.max+'。');ui()}
+function action(k){if(shots.length||pendingStrike)return;
+let p=S.p[pick];if(S.fight){if(S.n>=S.p.length||p.path.length)return;
+let reason=blockedAction(k,p);if(reason)return toast(reason);
+let m=maneuvers.find(a=>a.key===k);
+if(m){let why=maneuverBlock(m,p);if(why)return toast(why);p[m.cost]=0;m.use(p);mode=0;log(p.name+' · '+m.name+'，本轮'+m.info.split(' · ')[1]);toast(m.name+' · '+m.info);ui();return}
+if(k===5){log(p.name+' 结束回合。');p.move=p.act=p.quick=0;S.n++;return turn()}
+if(k===3&&p.quick&&(p.jam||p.ammo<capacity(p))){mode=0;p.quick=0;p.jam=false;p.ammo=capacity(p);log(p.name+' · '+gear(p,true).name+' 装填完成。')}
+if(k===4&&p.quick&&S.med){mode=4;toast('点击右侧需要治疗的头像')}
+if(k===1||k===6){p.slot=k===1?'gun':'hand';mode=k}
+if(k===2&&!p.act)return toast('本轮行动已用完');if(k===0||k===2)mode=k;
+if(k===2&&p.job===5&&p.act){let a=S.p.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];p.act=0;mode=0;fire(p,a,'heal',()=>{a.hp=Math.min(a.max,Math.max(0,a.hp)+15);log('凝血祷仪治愈了'+a.name)},false,5)}
+}else{if(k===0)group=follow=true;if(k===1){S.sneak=!S.sneak;toast(S.sneak?'蹲行 · 避开红色视野可获得首轮命中加值':'恢复正常行走')}if(k===2)S.line=!S.line;if(k===3)heal(S.p.find(q=>q.hp<q.max));
+if(k===4){let q=S.p.find(q=>q.wear<100);if(!S.f[3]||!S.parts||!q)return toast('需要奥托、零件和受损义体');q.wear=100;S.parts--;log(q.name+'的义体已修复。')}if(k===5)follow=true}
+ui()}
+
+function resources(p,i){
+ let down=p.hp<=0,ended=i<S.n,now=S.n===i,act=!down&&!ended&&p.act,quick=!down&&!ended&&p.quick;
+ return '<span class="costs"><span class="'+(act?'ac':'spent')+'">'+(act?'◆':'◇')+' 行</span><span class="'+(quick?'qa':'spent')+'">'+(quick?'●':'○')+' 附</span><span class="mv">'+(down||ended?0:p.move)+' 格</span></span><span class="status">'+(down?'休克':ended?'已结束':now?'行动中':'待行动')+' · '+gear(p).name+'</span>'
+}
+function icon(k){
+ const art={armor:'M9 3L16 2Q20 11 24 2L31 3L36 12L30 14L29 26H11L10 14L4 12Z M12 18H28',lens:'M24 17L34 26 M27 12A10 10 0 1 1 7 12A10 10 0 1 1 27 12 M12 12H22 M17 7V17',gun:'M4 9H33V14H18L15 18H11L9 25H3L7 14H4Z M11 14H19 M31 8V5',rifle:'M2 19L11 15H19L36 6 M16 16L20 20 M19 11L29 6 M11 15L13 19L3 24Z',sword:'M5 25L13 17M7 13L17 23M12 17L26 3L34 2L31 10L17 21Z M16 17L29 6',knife:'M7 23L16 16M13 12L20 20M15 14L32 6Q29 16 19 18Z',hammer:'M7 25L25 7M19 4L24 1L36 13L31 18Z',move:'M4 22H14L25 11H35M28 4L35 11L28 18',skill:'M20 1L24 10L35 14L24 18L20 28L16 18L5 14L16 10Z M20 10V18',reload:'M9 8A11 11 0 1 1 8 20M8 2V10H16',med:'M16 3H24V10H32V18H24V25H16V18H8V10H16Z',end:'M8 4L19 14L8 24M20 4L31 14L20 24'};
+ return '<svg viewBox="0 0 40 29"><path stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" d="'+art[k]+'"/></svg>'
+}
+function blockedAction(k,p){
+ if([1,2,6].includes(k)&&!p.act)return '行动已用完';
+ if((k===1||k===2&&[1,7].includes(p.job))&&(p.jam||!p.ammo))return p.jam?'请先排障':'需要装填';
+ if([3,4].includes(k)&&!p.quick)return '附赠已用完';
+ if(k===3&&!p.jam&&p.ammo===capacity(p))return '弹仓已满';
+ if(k===4&&(!S.med||!S.p.some(a=>a.hp<a.max)))return !S.med?'血清耗尽':'全队满血';
+ if(k===0&&!p.move)return '移动已用完';
+ return ''
+}
+
+let page='main',skillPage=0;
+const maneuvers=[
+ {key:7,hot:'7',name:'疾行',art:'move',cost:'act',info:'行动 · 移动 +5',use:p=>{p.move+=5;p.limit+=5}},
+ {key:8,hot:'8',name:'防守架势',art:'armor',cost:'act',info:'行动 · 护甲 +3',use:p=>p.guard=3},
+ {key:9,hot:'9',name:'屏息瞄准',art:'lens',cost:'quick',info:'附赠 · 枪械命中 +3',use:p=>p.focus=3}
+];
+function maneuverBlock(m,p){
+ if(!p[m.cost])return m.cost==='act'?'行动已用完':'附赠已用完';
+ if(m.key===9&&(!p.act||!p.ammo||p.jam))return !p.act?'行动已用完':'枪械不可用';
+ return ''
+}
+function combatBar(p){
+ let bar=$('bar'),busy=S.n>=S.p.length,hand=gear(p,false),gun=gear(p,true),a=p.act?'◆':'◇',q=p.quick?'●':'○';
+ bar.innerHTML='<div class="meter"><b>'+p.name+'</b><span class="ac">'+a+' 行动 '+p.act+'/1</span><span class="qa">'+q+' 附赠 '+p.quick+'/1</span><span class="mv">移动 '+p.move+'/'+p.limit+' 格</span><span>'+(busy?'等待下一轮':mode===4?'选择队友':!p.act?'行动已用完':mode===2?skills[p.job]:gear(p).name+' · 已装备')+'</span></div>';
+ let rows=[[0,'1','移动','move',p.move+' 格','mv',!p.move],[6,'6',hand.name,hand.icon,'◆ '+(hand.plus+1)+'–'+(hand.die+hand.plus)+' 伤害','ac',false],[1,'2',gun.name,gun.icon,p.jam?'卡壳':'◆ '+p.ammo+'/'+capacity(p)+' · '+gun.reach+' 格','ac',false],[2,'3',skills[p.job],'skill','◆ 行动','ac',!p.act],[3,'4',p.jam?'排障':'装填','reload','● 附赠','qa',!p.quick||p.ammo===capacity(p)&&!p.jam],[4,'5','血清 ×'+S.med,'med','● 附赠','qa',!p.quick||!S.med],[5,'空格','结束回合','end','下一位','',false]];
+
+ let tabs=document.createElement('div');tabs.className='pages';bar.append(tabs);
+ function tabButton(text,fn,on=false){let b=document.createElement('button');b.textContent=text;b.className=on?'on':'';b.onclick=fn;tabs.append(b)}
+ for(let [id,title] of [['main','常用'],['skills','战技'],['items','物品']])tabButton(title,()=>{page=id;skillPage=0;ui()},page===id);
+ let end=rows.pop();
+ if(page==='skills'){
+ let all=[rows[3],...maneuvers.map(m=>[m.key,m.hot,m.name,m.art,(m.cost==='act'?'◆ ':'● ')+m.info.split(' · ')[1],m.cost==='act'?'ac':'qa',!!maneuverBlock(m,p)])];
+ let count=Math.ceil(all.length/6);skillPage=Math.min(skillPage,count-1);
+ if(count>1){tabButton('‹',()=>{skillPage=(skillPage+count-1)%count;ui()});tabButton((skillPage+1)+' / '+count+' ›',()=>{skillPage=(skillPage+1)%count;ui()})}
+ rows=all.slice(skillPage*6,skillPage*6+6)
+ }else if(page==='items')rows=[rows[4],rows[5],[10,'I','背包','armor','查看与换装','qa',false]];
+ let hint=document.createElement('span');hint.textContent=[p.guard?'护甲 +3':'',p.focus?'射击命中 +3':'',page==='skills'?'本轮生效 · 每页 6 格':page==='items'?'战斗换装消耗附赠动作':'I 背包　·　J 日志'].filter(Boolean).join('　');tabs.append(hint);
+ while(rows.length<6)rows.push(null);rows.push(end);
+ for(let row of rows){
+ if(!row){let spare=document.createElement('div');spare.className='spare';spare.textContent='◇';spare.title='预留技能或物品槽位';bar.append(spare);continue}
+ let [k,key,name,g,desc,color,disabled]=row;
+ let m=maneuvers.find(item=>item.key===k);
+ let b=document.createElement('button'),reason=m?maneuverBlock(m,p):blockedAction(k,p);b.disabled=busy||disabled||!!reason;if(reason)desc=reason;
+ b.innerHTML='<kbd>'+key+'</kbd>'+icon(g)+name+'<small class="'+color+'">'+desc+'</small>';
+ b.title=k===1||k===6?name+' · 消耗 1 行动 · '+(k===6?'自动接近，移动不足时先走近':'伤害 '+(1+gun.plus)+'–'+(gun.die+gun.plus)):name+' · '+desc;
+ if(m)b.title=m.name+' · '+m.info+'，持续至本轮结束';if(reason)b.title=reason;if(!b.disabled&&(mode===2||mode===4?k===mode:k===(p.slot==='hand'?6:1)))b.className='on';
+ b.onclick=()=>k===10?$('bag').onclick():action(k);bar.append(b)}
+}
+function ui(){
+kit();S.p.forEach(syncGun);
+$('routes').innerHTML='';
+if(!S.fight&&(S.zone||S.f[2]))for(let d of doors()){
+ let b=document.createElement('button');b.textContent='◇　'+d.name;b.onclick=()=>issue(d);$('routes').append(b)}
+
+let f=S.f,p=S.p[pick];$('team').innerHTML='';S.p.forEach((a,i)=>{let b=document.createElement('button');b.innerHTML=face(a.name==='主角'?0:a.name==='奥托'?1:a.name==='格雷戈'?2:3)+a.name+'<i style="width:'+Math.max(0,100*a.hp/a.max)+'%"></i><small>'+Math.max(0,a.hp)+'/'+a.max+'　'+(a.hp<=0?'休克':a.jam?'卡壳':a.ammo+'发')+'</small>';if(S.fight){b.innerHTML+=resources(a,i);b.title=gear(a).name+'　'+skills[a.job]}if(group||i===pick&&(!S.fight||S.n<S.p.length))b.className='on';b.onclick=()=>{if(S.fight){if(mode===4&&S.n<S.p.length)heal(a);else toast(a.name+' · '+gear(a).name+' / '+skills[a.job]+' · 移动 '+(a.hp>0?a.move:0)+' 格');return}pick=i;group=false;follow=true;ui()};$('team').append(b)});
+$('task').innerHTML=paused?'Ⅱ　已暂停':S.fight?'第 '+S.round+' 轮　·　'+(S.n>=S.p.length?(S.fight==='workers'&&(!S.supported||shots.some(a=>a.from.ally))?'老兵支援':'敌方行动'):p.name+' · '+jobs[p.job])+'<br><small>选择武器或战技，再点目标</small>':!f[2]?'搜查充气站，处理门外的回收队':S.zone===1?(f[6]?'搜查营地，沿青色标记返回':'调查营地中央的共振母管'):S.zone===3?(f[7]?'搜查药房，沿青色标记返回':'找到守灵修女，调查义肢欠款'):!f[3]?'回充气站找奥托':S.zone===0&&p.x<9?'穿过东侧铁门，进入铆钉街':S.p.length<4?'沿街向右下方集结同伴　'+S.p.length+'/4　·　Tab 高亮':!f[9]?(S.zone===2?'与亚瑟走向关卡　·　点击铁鸦交涉':'南侧老兵帐篷　·　北侧缄默医馆　·　东侧煤码头'):f.end?'零号死账已平讫':'前往桥头转动绞盘';
+$('bar').innerHTML='';$('bar').className=S.fight?'combat':'';$('team').className=S.fight?'combatParty':'';
+if(S.fight)return combatBar(p);
+(['全队',S.sneak?'解除潜行':'潜行',S.line?'纵列':'菱形','血清 '+S.med,'维修 '+S.parts,'跟随']).forEach((s,k)=>{let b=document.createElement('button');b.innerHTML='<b>'+'♟◒⋮✚⚙⌖'[k]+'</b>'+s+'<br><small>'+'ASF5RC'[k]+'</small>';b.onclick=()=>action(k);if(k===0&&group||k===1&&S.sneak)b.className='on';$('bar').append(b)})}
+$('journal').onclick=journal;
+$('help').onclick=()=>talk('行动指南','打开容器后，左栏是物品，右栏是共享背包。可点选后拿取、双击整组转移，或全部拿取。按 Tab 查看战后遗体。按 I 打开背包，按 J 搜索完整日志。左侧记录可滚动、展开和收起。左键移动，点击金色标记自动走近交互。充气站与铆钉街直接连通。青色光圈可进入独立区域，点击左侧地点名自动前往。按 S 潜行。全队离开红色视野后，首轮命中 +2。隐蔽开阀可直接逼退回收队。在营地西侧旁路可无声关断母管。青绿色路线安全，红色路段会暴露。红色小地图标记为驻守敌人，点击守卫可触发对应事件。右键全队，头像单选。拖动画面或点击小地图查看远处，滚轮缩放，C 跟随。空格暂停，Tab 高亮。<br>依次招募奥托、格雷戈和芬恩，沿街向右下方前进。<br>战斗栏分为常用、战技和物品。7 疾行，8 防守架势，9 屏息瞄准。每人每轮有移动、行动、附赠动作。按 2 选择枪械，按 6 选择随身兵器，再点击敌人攻击。武器会保持选中，近身兵器会自动接近。按 3 使用职业战技。攻击和战技消耗行动，装填与血清共用附赠动作。绿色为行动，橙色为附赠，蓝色为移动格数。空格结束回合。<br>存档保存在当前浏览器，移动文件前请注意存档可能不互通。',[['明白了',closeBox]],1);
+$('save').onclick=()=>{if(S.fight)return toast('请在战斗结束后存档');try{localStorage.setItem('rivetStreetDemo2',JSON.stringify(S));toast('已保存到本机浏览器')}catch{toast('浏览器禁止了本地存储')}};
+function loadGame(){try{let a=JSON.parse(localStorage.getItem('rivetStreetDemo2'));if(!a)throw Error();restore(a);pick=mode=0;target=null;group=follow=true;paused=false;log('载入存档。');closeBox()}catch{alert('当前浏览器没有可读取的存档。')}}
+$('load').onclick=loadGame;
+
+function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);v.width=W*d;v.height=H*d;v.style.width=W+'px';v.style.height=H+'px';c.setTransform(d,0,0,d,0,0)}
+onresize=resize;resize();
+const P=(x,y,h=0)=>[W*.46+(x-cam.x-y+cam.y)*52*Z,H*.47+((x-cam.x+y-cam.y)*26-h)*Z],inv=(x,y)=>{let a=(x-W*.46)/52/Z,b=(y-H*.47)/26/Z;return{x:cam.x+(a+b)/2,y:cam.y+(b-a)/2}},seed=(x,y)=>Math.abs(Math.sin(x*711+y*83)*12345)%1;
+function poly(a,f,s='#142023'){c.beginPath();a.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=.75;c.stroke()}}
+function line(a,b,s,w=1){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=s;c.lineWidth=w*Z;c.stroke()}
+function oval([x,y],w,h,f,s){c.beginPath();c.ellipse(x,y,w*Z,h*Z,0,0,Math.PI*2);if(f){c.fillStyle=f;c.fill()}if(s){c.lineWidth=1.6*Z;c.strokeStyle=s;c.stroke()}}
+function glow([x,y],r,s){r*=Z;let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,s);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+function label([x,y],s,col='#f1d397'){c.font='13px Microsoft YaHei';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#081317';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
+function tile(x,y,w=1,d=1,h=0){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>P(x+w*a/2,y+d*b/2,h))}
+function box(x,y,w,d,h,colors,z=0){let a=tile(x,y,w,d,z),b=tile(x,y,w,d,z+h);poly([a[2],a[3],b[3],b[2]],colors[1]);poly([a[1],a[2],b[2],b[1]],colors[2]);poly(b,colors[0]);line(b[3],b[2],'#e2c88d55')}
+function tank(x,y,r,h,z=0){let [a,b]=P(x,y,h+z),R=r*Z,g=c.createLinearGradient(a-R,b,a+R,b);['#1f2929','#73634d','#967850','#323936','#172226'].forEach((s,i)=>g.addColorStop(i/4,s));oval(P(x,y,z),r,r*.43,g);c.fillStyle=g;c.fillRect(a-R,b,R*2,h*Z);for(let k of [.15,.78,1])oval(P(x,y,z+h*k),r,r*.4,k===1?'#59625b':null,'#232927');oval([a,b],r*.7,r*.28,'#172125','#b69259')}
+function pipe(a,b){line(a,b,'#132023',11);line(a,b,'#73563a',7);line(a,b,'#c2965d',2)}
+function house(x){let h=95+Math.round(seed(x,3)*95);box(x,-.65,2,2,h,['#435052','#394242','#263537']);for(let z=10;z<h-25;z+=35){line(P(x-1,.36,z),P(x+1,.36,z),'#172628',3);for(let j=0;j<3;j++){let a=x-.81+j*.57,l=seed(x+j,z)>.48;poly([P(a,.36,z+5),P(a+.33,.36,z+5),P(a+.33,.36,z+26),P(a,.36,z+26)],l?'#c08a48':'#13262b');line(P(a+.16,.36,z+5),P(a+.16,.36,z+26),'#252b26',2);line(P(a,.36,z+15),P(a+.33,.36,z+15),'#202928',2);if(l)glow(P(a+.16,.36,z+15),30,'#ffac5045')}}
+box(x,-.65,2.14,2.14,9,['#495659','#243338','#192729'],h);tank(x+.3,-.8,14,68+seed(x,1)*80,h+9);pipe(P(x-.89,.4),P(x-.89,.4,h+8));pipe(P(x-1,.4,12),P(x+1,.4,12))}
+function crate(x,y){box(x,y,.86,.8,34,['#81694b','#58442d','#3d382d']);line(P(x-.41,y+.41,2),P(x+.41,y+.41,32),'#a58152',3);for(let a of [-.32,.32])line(P(x+a,y+.41),P(x+a,y+.41,34),'#2c322e',4)}
+
+function visibleTile(x,y){
+return floorAt(x,y)&&!walls.some(([a,b])=>a===x&&b===y)&&!(S.zone===0&&x===8&&(!S.f[2]||y!==5&&y!==6))
+}
+function sees(e,p){
+ let dx=e.x-p.x,dy=e.y-p.y,d=dist(e,p);
+ if(d>6||dx<0||Math.abs(dy)>dx*.85+.35)return false;
+ for(let n=1;n<d*3;n++){let x=Math.round(e.x-dx*n/(d*3)),y=Math.round(e.y-dy*n/(d*3));if(!visibleTile(x,y))return false}
+ return true
+}
+function spotted(){let guards=patrol();return S.p.find(p=>p.hp>0&&guards.some(e=>sees(e,p)))}
+function hidden(){return !spotted()}
+function sneaking(){return !!S.sneak&&hidden()}
+function intel(){
+ let el=$('intel'),seen=S.sneak&&!S.fight?spotted():null;
+ let msg=S.fight?(S.surprise&&S.round===1?'潜袭生效　·　全队本轮攻击命中 +2':''):!S.sneak?'':seen?'暴露　·　'+seen.name+' 在红色视野内，潜袭加值失效': '隐蔽　·　首轮命中 +2　｜　'+(!S.zone&&!S.f[2]?'开阀必定成功 · 可走风管':S.zone===1&&!S.f[6]?'从西侧旁路无声切断母管':'避开红格，保持突袭优势');
+ if(el.textContent!==msg){el.textContent=msg;el.className=seen?'danger':''}
+}
+function shade(){
+ if(scene||!S.sneak||S.fight)return;
+ let p=S.p[pick],[x,y]=P(p.x,p.y,18),r=Math.max(180,Math.min(W,H)*.52);
+ let g=c.createRadialGradient(x,y,15,x,y,r);
+ g.addColorStop(0,'#0714331a');g.addColorStop(.55,'#0616326e');g.addColorStop(1,'#030b20bb');c.fillStyle=g;c.fillRect(0,0,W,H);
+ for(let e of patrol())for(let a=-6;a<=0;a++)for(let b=-5;b<=5;b++){let q={x:e.x+a,y:e.y+b};if(visibleTile(q.x,q.y)&&sees(e,q))poly(tile(q.x,q.y,.97,.97),'#ff674639','#ff926939')}
+ for(let q of S.p){let seen=patrol().some(e=>sees(e,q));oval(P(q.x,q.y),22,11,null,seen?'#ff6d4d':'#7affda');if(q!==p&&seen)label(P(q.x,q.y,53),'暴露','#ff8364')}
+ let safe=hidden();label([x,y-42],safe?'潜行 · 隐蔽':'潜行 · 已暴露',safe?'#9eece7':'#ff917a')
+}
+function turnTo(q,b){
+ let dx=b.x-q.x,dy=b.y-q.y;
+ if(Math.abs(dx)+Math.abs(dy)>.001)q.angle=Math.atan2((dx+dy)*.5,dx-dy)
+}
+function figure(q,i,enemy=false,npc=false){
+ let [x,y]=P(q.x,q.y),crawl=!npc&&!enemy&&S.sneak&&!S.fight;
+ c.save();
+ if(crawl){let a=q.path.length?Math.sin(q.step||0):0;c.translate(x,y);c.transform(1,-.04,-.22,.69,0,Math.abs(a)*2);c.translate(-x,-y);c.globalAlpha=.83;
+ for(let j of [-1,1]){let u=x+j*(8+a*3)*Z;line([x,y-17*Z],[u,y-10*Z],'#283037',6);line([u,y-10*Z],[u-5*Z,y],'#151a1e',5)}}
+ for(let s of shots){let k=T-s.start;if(k<0)continue;
+ let [a,b]=P(s.from.x,s.from.y),[u,v]=P(s.to.x,s.to.y),d=Math.hypot(u-a,v-b)||1;
+ if(s.from===q&&s.type==='blade'){let n=k<.14?-7*Math.sin(k/.14*1.57):k<.25?-7+(k-.14)*270:23*Math.max(0,1-(k-.25)*3.6);c.translate((u-a)/d*n*Z,(v-b)/d*n*Z)}
+ if(s.to===q&&!s.miss&&k>.24&&k<.47){let n=10*Math.sin((k-.24)*13);c.translate((u-a)/d*n*Z,(v-b)/d*n*Z);if(k<.33)c.filter='brightness(2.3)'}
+ }
+ actor(q,i,enemy,npc);c.restore()
+}
+function flourish(s){
+ let k=T-s.start;if(k<0)return;
+ let [x,y]=P(s.from.x,s.from.y,24),[a,b]=P(s.to.x,s.to.y,22);
+ let job=s.skill,blade=s.type==='blade',color=['#ffb254','#ff806a','#70dcff','#bd94ff','#ffe596','#86ffb6','#67ffee','#a5e870'][job]||'#ffd496';
+ let t=clip((k-.14)/.3,0,1),h=clip((k-.24)/.5,0,1),angle=Math.atan2(b-y,a-x);
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=1-h;
+ if(blade){
+ let length=clip(Math.hypot(a-x,b-y)/Z,45,115),dir=a>x?1:-1;
+ for(let n=0;n<14;n++){let f=(k-.1)*6.3-n*.045;if(f<0||f>1.45)continue;
+ let theta=angle+dir*(f-.83)*2.3,r=length*Z;
+ c.globalAlpha=(1-n/14)*(1-t*.8);
+ line([x+Math.cos(theta)*r*.55,y+Math.sin(theta)*r*.45],[x+Math.cos(theta)*r,y+Math.sin(theta)*r*.75],color,3.5);
+ line([x+Math.cos(theta)*r,y+Math.sin(theta)*r*.75],[x+Math.cos(theta-.09*dir)*r,y+Math.sin(theta-.09*dir)*r*.75],'#fff2bc',3)}
+ c.globalAlpha=1-h;if(h&&!s.miss){oval([a,b+17*Z],12+55*h,6+26*h,null,color);glow([a,b],45,color+'98')}
+ }
+ if(job!=null){
+ glow([x,y],49,color+'7a');oval([x,y+23*Z],32+7*t,15+4*t,null,color);
+ for(let n=0;n<8;n++){let u=k*4+n*.785;oval([x+31*Z*Math.cos(u),y+Z*(21+14*Math.sin(u))],2,2,color)}
+ if(job===2&&k>.1&&k<.46){
+ for(let j=0;j<3;j++){let z=[x,y];for(let n=1;n<=9;n++){let next=[x+(a-x)*n/9,y+(b-y)*n/9+(n===9?0:Math.sin(n*76+T*62+j*7)*14*Z)];line(z,next,color,2);z=next}}}
+ if(job===1||job===7){let r=46-27*t;oval([a,b],r,r,null,color);for(let n=0;n<4;n++){let u=n*Math.PI/2+k;line([a+r*Z*Math.cos(u),b+r*Z*Math.sin(u)],[a+r*.5*Z*Math.cos(u),b+r*.5*Z*Math.sin(u)],color,2)}}
+ if(job===3||job===6){for(let j=0;j<2;j++){let u=T*5+j*1.57;poly(Array.from({length:4},(_,n)=>[x+Math.cos(u+n*1.57)*32*Z,y+Math.sin(u+n*1.57)*32*Z]),null,color)}
+ if(h)for(let n=0;n<4;n++)oval([a,b+18*Z],(70+n*22)*h,(35+n*11)*h,null,color)}
+ if(job===4||job===5){let r=18+75*h;glow([a,b],r,color+'9a');line([a,b-94*Z],[a,b+18*Z],color,6);line([a-20*Z,b-36*Z],[a+20*Z,b-36*Z],color,4)}
+ if(h&&!s.miss){for(let n=0;n<22;n++){let u=n*2.4,r=Z*(8+h*(42+n*3));let pt=[a+Math.cos(u)*r,b+Math.sin(u)*r*.5-35*Z*h];oval(pt,2,3,color)}
+ if(job===0||job===4)for(let n=0;n<9;n++){let u=n*.698;line([a,b+20*Z],[a+Math.cos(u)*h*86*Z,b+20*Z+Math.sin(u)*h*43*Z],color,3)}}
+ }
+ c.restore();if(job!=null)label([x,y-(57+18*k)*Z],skills[job],color)
+}
+function approach(p,e){
+ let routes=[];
+ for(let dx of [-1,0,1])for(let dy of [-1,0,1]){
+ let b={x:e.x+dx,y:e.y+dy};if(!openTile(b.x,b.y)||S.p.some(q=>q!==p&&dist(q,b)<.5))continue;
+ let r=path(p,b);if(r&&r.length<=p.move)routes.push(r)}
+ routes.sort((a,b)=>a.length-b.length);
+ if(!routes.length)return toast('移动距离不足，先靠近敌人');
+ p.path=routes[0];p.move-=p.path.length;log(p.name+' 接近目标，移动 '+p.path.length+' 格。');pendingStrike={p,e};follow=true;ui()
+}
+let pendingStrike=null;
+
+function actor(q,i,enemy=false,npc=false){let {x,y}=q,[a,b]=P(x,y),coat=enemy?'#894937':colors[i],walk=q.path?.length?Math.sin(q.step||0):0;oval([a+3,b],17,7,'#03080b90');if(i===3&&!enemy){glow([a,b],21,'#48d3a632')}if(!npc)oval([a,b],18,8,null,enemy?'#e9745a':group||q===S.p[pick]?'#f0cb82':'#66a3ac');
+if(q.hp<=0)return oval(P(x,y,6),15,6,'#632e26');
+let dir=q.angle??(enemy?Math.PI:.35),side=Math.cos(dir)<0?-1:1,away=Math.sin(dir)<-.12,body=[1,1.19,1.13,.8,1][i],height=[1,.96,1.12,.81,1][i],stride=[6,4,7,5,5][i],bob=Math.abs(walk)*[2,3,1.4,4,2][i],lean=walk*[.9,2,.5,1.2,1][i];
+ let A=(u,h)=>[a+(u*side*body+lean*h/40)*Z,b-(h*height+bob)*Z];if(enemy&&q.name.includes('猎犬')){oval(A(0,11),16,8,'#786844','#151d20');oval(A(12,15),7,7,'#847456','#192426');oval(A(15,15),2,2,'#ff6543');for(let j of [-10,8])line(A(j,10),A(j+3,0),'#ac8a52',4)}
+else{for(let j of [-1,1]){
+ let f=j*walk,lift=Math.max(0,f)*4,foot=[a+(j*4+Math.cos(dir)*f*stride)*Z,b+(Math.sin(dir)*f*stride*.65-2-lift)*Z],knee=[(foot[0]+a+j*5*Z)/2+3*Z*Math.cos(dir),foot[1]-(8+lift)*Z];
+ line(A(j*4,16),knee,'#202625',6);line(knee,foot,'#151b1f',5);line(foot,[foot[0]+5*Z*Math.cos(dir),foot[1]+2.8*Z*Math.sin(dir)],'#352a24',4)}
+poly([A(-8,32),A(7,33),A(12,10),A(-9,9)],coat);line(A(-6,29),A(8,14),'#b9925c',3);line(A(-8,16),A(10,19),'#422f22',3);oval(A(-8,28),6,5,'#88754f','#24282a');line(A(8,27),A(12-walk*6,18+walk*2),'#876a46',6);oval(A(0,37),7,8,enemy?'#73736b':'#ca9a72','#1b2426');oval(A(-1,43),9,4,'#30393a','#172125');line(A(-9,40),A(9,40),'#bf9457',2);if(away){oval(A(0,36),6,5,'#372d26');poly([A(-6,27),A(6,27),A(6,15),A(-6,15)],'#534332','#191d19');line(A(-6,24),A(6,24),'#cba467',2)}
+ else{oval(A(3,36),1.6,1.6,enemy?'#ff713c':'#3b2720');if(Math.abs(Math.cos(dir))<.35)oval(A(-3,36),1.5,1.5,'#261c12')}
+ if(i===1){oval(A(-9,24),5,10,'#826435','#cc9853');line(A(-9,20),A(-9,31),'#d9b570',2)}
+ if(i===2&&!enemy){line(A(8,28),A(12-walk*5,17),'#859596',7);if(!away)line(A(-3,32),A(5,32),'#9ca8a4',4)}
+ if(i===0&&!enemy&&!npc)line(A(-6,31),A(-13-walk*4,13),'#427480',5);if(i===3&&!enemy){oval(A(-2,44),10,5,'#86512c','#472d19');line(A(-3,40),A(11,42),'#bc8053',3);line(A(-7,31),A(7,33),'#f6b63c',4)}if(!npc)weapon(q,i,enemy)}
+if(enemy&&!S.e.includes(q)){if(tab||S.sneak||q.kind==='entry'||dist(q,S.p[pick])<6)label(A(0,52),q.name,'#ef977c')}else if(enemy){line(A(-20,55),A(20,55),'#13191b',5);line(A(-20,55),A(-20+40*q.hp/q.max,55),'#dc6048',3);label(A(0,62),q.name,'#f1a188')}}
+function obj(o){let {x,y,id}=o;if((id===6&&S.f[6]==='cut'||id===2&&S.f[2]==='vented')&&!scene){tank(x,y,14,27);let q=P(x,y,35);oval(q,15,10,'#2a3936','#8aa69a');line([q[0]-13*Z,q[1]],[q[0]+13*Z,q[1]],'#799792',3);label(P(x,y,48),'已泄压','#a6c7c6');return}if([0,3,4,5].includes(id))return actor(o,id?id-2:4,false,true);if(containers.includes(id)){
+ if(!S.stores[id].opened)return crate(x,y);
+ box(x,y,.86,.8,28,['#181815','#59462f','#473729']);
+ box(x,y-.38,.86,.08,23,['#c6a164','#6b533b','#473628'],28);
+ poly(tile(x,y,.68,.61,29),'#10191a','#c39a58');return}if(id===9){tank(x,3,19,76);tank(x,11,19,76);return}
+if(id===7){actor(o,4,false,true);poly([P(x-.1,y,44),P(x,y+.12,34),P(x+.13,y,43),P(x,y-.13,49)],'#ece4ce');let [a,b]=P(x,y,27);line([a-4*Z,b],[a+4*Z,b],'#fff4cd',2);line([a,b-4*Z],[a,b+5*Z],'#fff4cd',2);return}
+if(id===8){tank(x,y,16,55);glow(P(x,y,54),32,'#a2e9b777');return}
+tank(x,y,14,27);let [a,b]=P(x,y,35);oval([a,b],15,10,null,'#e8894c');for(let j=0;j<3;j++){let u=Math.cos(j*1.047)*15*Z,w=Math.sin(j*1.047)*10*Z;line([a-u,b-w],[a+u,b+w],'#cb7443',2)}}
+
+
+function furnishing({x,y,type}){
+ if(type==='tent'||type==='kiosk'){
+ let street=type==='kiosk',t=street?'#83412c':'#706043',b=street?'#b16f41':'#a18a5e';
+ for(let j of [-.85,.85])line(P(x+j,y+.49),P(x+j,y+.49,38),'#453429',5);
+ poly([P(x-.95,y-.5,31),P(x+.95,y-.5,31),P(x+.95,y+.5,31),P(x-.95,y+.5,31)],t);
+ for(let j of [-1,1])poly([P(x-.95,y,68),P(x+.95,y,68),P(x+.95,y+j*.68,33),P(x-.95,y+j*.68,33)],j===1?b:t);
+ poly([P(x+.96,y,68),P(x+.96,y+.68,33),P(x+.96,y-.68,33)],t);
+ for(let i of [-.75,0,.75])line(P(x+i,y,68),P(x+i,y+.8,0),'#cead73',1.3);
+ if(!street)poly([P(x+.96,y,58),P(x+.96,y+.48),P(x+.96,y-.48)],'#1d211e');
+ else box(x,y,1.7,.7,14,['#775534','#553a22','#4c3523']);return}
+ if(type==='screen'){box(x,y,.1,1.48,55,['#607475','#607475','#738c83']);for(let a of [-.72,0,.72])line(P(x+.06,y+a),P(x+.06,y+a,59),'#344541',3);return}
+ if(type==='cabinet'){box(x,y,.89,.8,53,['#71867e','#394d48','#263c3c']);for(let i=0;i<4;i++)line(P(x-.32,y+.42,8+12*i),P(x+.32,y+.42,8+12*i),'#aab590',2);return}
+ let bed=type==='bed';
+ box(x,y,.8,1.7,10,['#493c31','#463a2c','#332c22']);box(x,y,.8,1.65,7,bed?['#b0b7a6','#828f83','#6c7f79']:['#7a6342','#524730','#5a513b'],10);
+ box(x,y-.57,.62,.39,6,['#d3cfb5','#a3967b','#827b6a'],17);
+ box(x,y+.29,.83,.98,3,bed?['#56807a','#41635c','#41635c']:['#80503a','#643b2b','#523724'],17)
+}
+function facade(x,y,clinic){
+ let metal=clinic?'#507d72':'#855035';
+ box(x,y-1,3.2,.75,80,[metal,'#363e39','#2f332e']);
+ box(x,y-.58,1.2,.1,58,['#805432','#171c1b','#3a302a']);
+ for(let j of [-1.12,1.12]){tank(x+j,y-.45,8,65);glow(P(x+j,y-.45,68),56,clinic?'#62ffd4ae':'#ffad48ad');oval(P(x+j,y-.45,68),4,7,'#ffe9ad')}
+ box(x,y-.7,3.5,1.2,8,[metal,metal,'#584432'],75);
+ if(clinic){let [a,b]=P(x,y-.05,90);line([a-13*Z,b],[a+13*Z,b],'#caffdd',6);line([a,b-14*Z],[a,b+14*Z],'#caffdd',6)}
+}
+function scenery(){
+ let {lo,hi}=zone();
+ if(S.zone===0){
+ box(4,-.18,9,1,112,['#635542','#413932','#262a27']);
+ for(let x of [0,2,4,6,8]){tank(x,.11,30,96);pipe(P(x,.34,70),P(x,.6,32));glow(P(x,.6,25),60,'#fa762c60')}
+ for(let z of [20,86])pipe(P(-.5,.56,z),P(8.5,.56,z));
+ for(let y of [1,3,5,7]){box(-.8,y,.56,2,64,['#64523c','#3f362b','#43392e']);tank(-.7,y,10,92)}
+ for(let r of [36,44,62])oval(P(3,5),r,r/2,null,'#ba8d51a0');
+
+ for(let x=9.5;x<=33.5;x+=2)house(x);
+ for(let y of [1,2,3,4,7,8,9]){box(8,y,.38,1,28,['#ae8757','#594028','#524231']);if(y===4||y===7)tank(8,y,13,83)}
+ if(!S.f[2]){for(let y=4.6;y<=6.5;y+=.22)line(P(8,y),P(8,y,53),'#846747',4);pipe(P(8,4.5,46),P(8,6.5,46));label(P(8,4,98),'街门 · 封锁')}
+ for(let x=0;x<8;x+=2)pipe(P(x-.5,9.47,16),P(x+1.5,9.47,16));
+ facade(26,2,true);furnishing({x:18,y:13,type:'tent'});
+ for(let y of [6.6,7.4])pipe(P(9,y,0),P(34,y,0));
+ }else if(S.zone===1){
+ for(let y of [1,13])pipe(P(lo,y,12),P(hi,y,12));
+ for(let x of [41,45,49,53,57]){tank(x,.5,21,68);glow(P(x,1,30),72,'#fea85455')}
+ for(let x of [44,52]){line(P(x,4),P(x,4,90),'#704d36',6);line(P(x,10),P(x,10,90),'#704d36',6);line(P(x,4,85),P(x,10,85),'#b8975e',2)}
+ pipe(P(43,3,8),P(48,3,8));pipe(P(48,3,8),P(48,7,8));
+
+ }else if(S.zone===3){
+ box(68.5,0,18,.92,107,['#4e756c','#314a49','#223331']);
+ for(let x=61;x<78;x+=3){box(x,.5,1.48,.18,65,['#9bb6a6','#6baba1','#5c9187'],23);
+ for(let a of [-.5,0,.5])line(P(x+a,.62,23),P(x+a,.62,89),'#314541',3);
+ line(P(x-.74,.62,60),P(x+.74,.62,60),'#253937',4);glow(P(x,.65,49),99,'#70dcd44a')}
+ for(let y of [5,10])line(P(60,y),P(77,y),'#c1b080',2);
+ furnishing({x:69,y:7,type:'bed'});box(69,7,.56,1.48,9,['#abae9a','#909281','#646e69'],20);
+ }else{
+ for(let j=0;j<120;j++){let a=(seed(j,6)*W+T*8)%W,b=seed(j,9)*H,q=inv(a,b);if(!floorAt(Math.round(q.x),Math.round(q.y)))line([a,b],[a+18,b],'#9ac5d024')}
+ for(let x of [80,84,91,96])for(let y of x<91?[.1,12.65]:[4.5,9.5])tank(x,y,15,79);
+ for(let y of [4.5,9.5]){line(P(91,y,95),P(96,y,16),'#b89360',3);line(P(91,y,95),P(88,y,16),'#b89360',3)}
+ for(let x of [81,88]){line(P(x,0),P(x,0,183),'#695c46',13);line(P(x,0,175),P(x+3,0,180),'#98815b',8);line(P(x,0,104),P(x+3,0,180),'#5c5447',6);line(P(x+2.7,0,180),P(x+2.7,0,88),'#988366',2);box(x+2.7,0,.7,.75,37,['#63563e','#554833','#3d3227'],52)}
+ }
+ for(let x=S.zone?lo:9;x<=hi;x+=2){let y=zone().rows+.55;if(S.zone===2&&x>=91)break;pipe(P(x-.5,y,9),P(Math.min(x+1.5,hi+.5),y,9));if(x%4===0)tank(x,y,14,36)}
+ for(let o of doors()){let a=P(o.x,o.y);glow(a,60,'#69e7ed81');oval(a,29,14,null,'#8eebe7');}
+}
+const terrain=document.createElement('canvas'),pad=310;
+let terrainKey='',focus={x:0,y:0};
+function groundLayer(){
+ let id=[S.zone,Z,W,H,S.f[2],S.f[6],!!S.fight,devicePixelRatio].join('/');
+ let [x,y]=P(focus.x,focus.y),dx=x-W*.46,dy=y-H*.47;
+ if(id!==terrainKey||Math.abs(dx)>pad-12||Math.abs(dy)>pad-12){
+ let main=c,scale=Math.min(1.5,devicePixelRatio);
+ terrain.width=Math.ceil((W+pad*2)*scale);terrain.height=Math.ceil((H+pad*2)*scale);
+ c=terrain.getContext('2d');c.setTransform(scale,0,0,scale,pad*scale,pad*scale);
+ try{
+ for(let x=zone().lo;x<=zone().hi;x++)for(let y=1;y<=zone().rows;y++){if(!floorAt(x,y))continue;let [a,b]=P(x,y);if(a< -pad-110||a>W+pad+110||b< -pad-80||b>H+pad+80)continue;
+poly(tile(x,y),S.zone===3?((x+y)%2?'#52665f':'#394e4a'):S.zone===1?'#584639':S.zone===0&&x<9?'#564937':x>91?'#554a39':'#354347');
+for(let j=0;j<3;j++)for(let k=0;k<2;k++)poly(tile(x-.333+j/3,y-.25+k*.5,.32,.48),seed(x+j,y+k)>.49?'#a7b4aa16':'#101c2230','#16202373');
+if(seed(x,y)>.7)oval([a,b],22,6,'#82b0b32a');
+if(x>=9&&x<35&&(y===6||y===8)){let u=P(x-.5,y-.28),w=P(x+.5,y-.28);line(u,w,'#142226',5);line(u,w,'#948770',1.5)}
+}
+scenery();
+for(let x of [1,6,10,14,18,22,26,30,33,41,45,49,53,57,61,65,69,73,77,81,85,89,93]){if(!inside(x)||x===33&&S.zone===0)continue;let y=x>91?5:x%3?1:x===6?8:zone().rows-2,q=P(x,y,69);line(P(x,y),q,'#101919',6);line(P(x,y),q,'#99754b',2);glow(q,58,'#ffb75595');oval(q,4,7,'#ffe29d');glow(P(x,y),110,'#e6994044')}
+
+ terrainKey=id;focus={...cam};dx=dy=0
+ }finally{c=main}
+ }
+ let scale=Math.min(1.5,devicePixelRatio);
+ c.drawImage(terrain,Math.round(dx)-pad,Math.round(dy)-pad,terrain.width/scale,terrain.height/scale)
+}
+function draw(){
+intel();c.save();let shake=shots.some(s=>T-s.start>=.14&&T-s.start<.23)?3:0;c.translate(Math.sin(T*193)*shake,Math.cos(T*167)*shake);
+c.fillStyle=zone().bg;c.fillRect(0,0,W,H);let p=S.p[pick];
+groundLayer();
+if(S.fight){let units=patrol().concat(residents(),S.p.filter(a=>a!==p));for(let x=p.x-p.move;x<=p.x+p.move;x++)for(let y=p.y-p.move;y<=p.y+p.move;y++){
+ if(!p.path.length&&Math.abs(x-p.x)+Math.abs(y-p.y)<=p.move&&openTile(x,y)&&!units.some(e=>e.x===x&&e.y===y))poly(tile(x,y),'#69c7b929','#80cdbf')
+}}
+if(hover&&floorAt(hover.x,hover.y))poly(tile(hover.x,hover.y),'#efca741d','#f2c875');
+let r=P(p.x,p.y);for(let q of p.path){let a=P(q.x,q.y);line(r,a,S.sneak?(patrol().some(e=>sees(e,q))?'#ff725f':'#7bedc9'):'#eaca80',S.sneak?3:1.5);r=a}
+if(S.zone===1&&S.f[6]==='leave')for(let [i,a] of S.vets.entries()){
+ if(scene?.kind==='abandon'&&scene.time<.8+i*.19)figure(a,2,false,true);else drawBody({...a,id:i,inert:true})
+}
+for(let corpse of hereBodies())drawBody(corpse);
+let list=walls.filter(([x])=>inside(x)).map(([x,y])=>[x+y,()=>{let f=furniture.find(a=>a.x===x&&a.y===y);if(f)furnishing(f);else crate(x,y)}]);for(let o of objs)if(stays(o)||active(o)||S.fight&&inside(o.x)&&[0,3,4,5].includes(o.id)&&!S.f[o.id]&&!(o.id===0&&S.dead.length))list.push([o.x+o.y,()=>obj(o)]);
+for(let q of residents())list.push([q.x+q.y,()=>{
+ figure(q,2,false,!S.f[6]);let a=P(q.x,q.y);
+ oval(a,17,8,null,'#65dbb5');label(P(q.x,q.y,56),q.name+(S.f[6]?' · '+(q.hp>0?q.hp+' HP':'重伤'):''),'#92e4c5');
+ if(!S.f[6])glow(P(q.x,q.y,24),21,'#fd952699')
+}]);
+if(scene?.kind!=="vent")S.p.forEach(q=>list.push([q.x+q.y,()=>figure(q,['主角','奥托','格雷戈','小芬恩'].indexOf(q.name))]));for(let q of patrol())list.push([q.x+q.y,()=>figure(q,0,true)]);list.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
+shade();for(let o of objs)if(!scene&&active(o)&&(tab||[0,3,4,5,7].includes(o.id)||dist(o,p)<6||o.id===10&&S.fight)){let [a,b]=P(o.x,o.y,61+Math.sin(2*T+o.x)*3);glow([a,b],16,'#ffc05395');label([a,b],'◆');label([a,b-16],(o.id===6&&S.f[6]==='cut'?'母管已关断 · 查看后果':o.name)+(containers.includes(o.id)?contentsLabel(o.id):''),S.f[o.id]?'#a9bbb8':'#f1d397')}
+for(let i=0;i<18;i++)glow([(seed(i,1)*W+T*9)%(W+300)-150,seed(i,3)*H],220,'#a6c9cd12');
+if(S.zone===2||!S.zone&&p.x>=9)for(let i=0;i<100;i++){let a=(seed(i,8)*W+T*17)%W,b=(seed(i,19)*H+T*110)%H;line([a,b],[a-2,b+7],'#b0caca26',.7)}
+for(let o of scene?[]:doors()){let [x,y]=P(o.x,o.y);let side=o.x===zone().hi?1:-1;line([x+side*25*Z,y],[x+side*49*Z,y+14*Z],'#83e7e7',1.4);label([x+side*65*Z,y+29*Z],o.name,'#aaffff')}
+if(scene)sceneDraw();effects();for(let a of fx)label(P(a.x,a.y,65+(1.2-a.life)*40),'−'+a.d,'#ff946f');
+let g=c.createRadialGradient(W*.48,H*.47,Math.min(W,H)*.2,W*.48,H*.47,Math.max(W,H)*.72);g.addColorStop(0,'transparent');g.addColorStop(1,'#02090bd4');c.fillStyle=g;c.fillRect(0,0,W,H);
+c.restore();let dx=170/(zone().hi-zone().lo+1),mx=x=>7+(x-zone().lo+.5)*dx;
+m.fillStyle='#10191c';m.fillRect(0,0,185,76);m.fillStyle='#40514e';m.fillRect(7,9,171,57);let sy=56/zone().rows;for(let [x,y] of walls)if(inside(x)){m.fillStyle='#222f2b';m.fillRect(mx(x)-2,7+y*sy,4,4)}
+for(let a of [...objs.filter(active),...doors(),...patrol(),...residents(),...S.p]){m.fillStyle=a.kind?'#ea7253':a.id>=30?'#80ffff':S.p.includes(a)?'#8ce1da':'#f1c16c';m.fillRect(mx(a.x)-2,6+a.y*sy,5,5)}m.strokeStyle='#dbc699';m.strokeRect(mx(cam.x)-dx*3/Z,8+cam.y*sy-14/Z,dx*6/Z,28/Z)}
+function tick(dt){
+if(scene){sceneStep(dt);return}
+if(!$('veil').hidden||paused)return;
+if(shots.length){updateShots();if(!shots.length&&S.resolve)finishEnemies();return}
+for(let p of S.p){if(!p.path.length)continue;let b=p.path[0],d=dist(p,b),s=dt*(S.fight?5:S.sneak?2:3.8);
+ turnTo(p,b);let gait=['主角','奥托','格雷戈','小芬恩'].indexOf(p.name);p.step=(p.step??gait*1.7)+Math.min(d,s)*[3.6,4.3,3.05,5.1][gait];if(d<=s){p.x=b.x;p.y=b.y;p.path.shift()}else{p.x+=(b.x-p.x)*s/d;p.y+=(b.y-p.y)*s/d}}
+if(pendingStrike&&!pendingStrike.p.path.length){let e=pendingStrike.e;pendingStrike=null;attack(e);return}
+if(target&&!S.p[target.n].path.length){let id=target.id;target=null;interact(id)}
+if(S.fight&&S.n>=S.p.length&&(enemyDelay-=dt)<=0){if(S.fight==='workers'&&!S.supported)support();else enemies()}
+let p=S.p[pick];if(follow){cam.x+=(p.x-cam.x)*Math.min(1,dt*6);cam.y+=(p.y-cam.y)*Math.min(1,dt*6)}
+$('area').textContent=!S.zone&&p.x<9?'04 号充气站':zone().name;
+if(S.f[4]&&!S.banter&&p.x>15){S.banter=true;toast('格雷戈：听……铁臂又在响了。')}}
+function frame(ms){let dt=Math.min(.18,(ms-last)/1000);last=ms;for(let left=dt;left>0;left-=.04){let step=Math.min(.04,left);if($('veil').hidden||!shots.length)T+=step;tick(step)}fx=fx.filter(a=>(a.life-=dt)>0);draw();requestAnimationFrame(frame)}
+$('map').onclick=e=>{cam.x=clip(zone().lo+(e.offsetX-7)*(zone().hi-zone().lo+1)/170-.5,zone().lo,zone().hi);cam.y=clip((e.offsetY-8)*zone().rows/56,1,zone().rows);follow=false};
+v.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,...{a:cam.x,b:cam.y}};v.setPointerCapture(e.pointerId)};
+v.onpointermove=e=>{let a=inv(e.clientX,e.clientY);hover={x:Math.round(a.x),y:Math.round(a.y)};if(!drag)return;let x=e.clientX-drag.x,y=e.clientY-drag.y;if(Math.abs(x)+Math.abs(y)>7){drag.moved=true;follow=false;cam.x=clip(drag.a-(x/52+y/26)/2/Z,zone().lo,zone().hi);cam.y=clip(drag.b-(y/26-x/52)/2/Z,1,zone().rows)}};
+v.onpointerup=e=>{let d=drag;drag=null;if(!d||d.moved)return;if(e.button===2){if(S.fight)return action(0);group=true;ui()}
+let x=e.clientX,y=e.clientY,a=inv(x,y);
+let best=null,score=Infinity;
+if(S.zone===1&&S.f[6]==='leave'&&S.vets.some(a=>{let [u,w]=P(a.x,a.y);return Math.hypot(x-u,(y-w)*2)<27*Z}))return issue(objs[6]);
+if(!S.fight){let near=hereBodies().map(o=>{let [u,w]=P(o.x,o.y);return {o,d:Math.min(Math.hypot(x-u,(y-w)*1.55),(tab||dist(o,S.p[pick])<4)?Math.hypot((x-u)*.55,(y-w+26*Z)*2):Infinity)}}).sort((a,b)=>a.d-b.d);if(near[0]?.d<27*Z)return issue(near[0].o)}
+for(let o of [...doors(),...objs.filter(active),...patrol()]){
+ let [u,w]=P(o.x,o.y),dx=Math.abs(u-x),dy=w-y;
+ let labelHit=o.id>=30?Math.abs(x-u-(o.x===zone().hi?65:-65)*Z)<46&&Math.abs(dy+24*Z)<12:!o.kind&&dx<48&&Math.abs(dy-79*Z)<11;
+ let err=labelHit?dx*.12:Math.hypot(dx,dy-(o.id>=30?10:22)*Z);
+ if((labelHit||dx<(o.id>=30?40:o.kind?23:31)*Z&&dy<(o.id>=30?52:o.kind?51:66)*Z&&dy>-10*Z)&&err<score){best=o;score=err}
+}
+if(best)return issue(best);
+issue({x:Math.round(a.x),y:Math.round(a.y)})};
+v.oncontextmenu=e=>e.preventDefault();v.onwheel=e=>{Z=clip(Z-e.deltaY*.001,.55,1.6)};
+onkeydown=e=>{if(scene){e.preventDefault();if(!e.repeat&&(e.key===' '||e.key==='Escape'))endScene();return}if(!$('veil').hidden){if(e.key.toLowerCase()==='i'&&$('outside'))return bag();if($('box').className==='wide'&&(e.key==='Escape'||e.target?.tagName!=='INPUT'&&['i','j'].includes(e.key.toLowerCase())))closeBox();return}if(e.repeat)return;let k=e.key.toLowerCase();if(k==='i')return $('bag').click();if(k==='tab'){e.preventDefault();tab=true}if(k==='j')return $('journal').click();if(k===' '){e.preventDefault();if(S.fight)action(5);else{paused=!paused;ui()}}if(S.fight&&['6','7','8','9'].includes(k))return action(+k);let n=(S.fight?'12345':'asf5rc').indexOf(k);if(n>=0)action(n)};
+onkeyup=e=>{if(e.key==='Tab')tab=false};onblur=()=>{tab=false;drag=null};
+ui();start();requestAnimationFrame(frame);
+</script></html>

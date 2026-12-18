@@ -1,0 +1,14 @@
+.godot/
+*.log
+*.png.tmp
+*.save
+smoke.tmp
+
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.local
+node_modules/
+dist/

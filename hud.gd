@@ -1,0 +1,267 @@
+extends CanvasLayer
+const GOLD="edc486"
+const JADE="92dfce"
+const INK="0c1721f6"
+var root=Control.new()
+var tags=Control.new()
+var modal=ColorRect.new()
+var title
+var task
+var roster
+var actions
+var history
+var combat
+var dialogue=""
+var sheet
+var g
+var shade
+var caption
+var tools
+var book
+var minimap
+var ribbon
+var footer
+var expanded=false
+var counter
+var unread=0
+
+func style(bg,border="826543",margin=10):
+	var s=StyleBoxFlat.new()
+	s.bg_color=Color(bg)
+	s.border_color=Color(border)
+	s.set_border_width_all(1)
+	s.shadow_color=Color("00000061")
+	s.shadow_size=3
+	s.set_corner_radius_all(3)
+	s.content_margin_left=margin
+	s.content_margin_right=margin
+	s.content_margin_top=margin*.65
+	s.content_margin_bottom=margin*.65
+	return s
+
+func panel(parent,anchor,offset,width):
+	var p=PanelContainer.new()
+	parent.add_child(p)
+	p.set_anchors_preset(anchor)
+	p.offset_left=offset.x
+	p.offset_top=offset.y
+	p.offset_right=offset.x+width
+	p.offset_bottom=offset.y
+	p.custom_minimum_size.x=width
+	p.add_theme_stylebox_override("panel",style(INK))
+	var v=VBoxContainer.new()
+	p.add_child(v)
+	return v
+
+func spacer(parent):
+	var empty=Control.new()
+	empty.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	parent.add_child(empty)
+
+func label(parent,msg,size=16,color="eee6cc"):
+	var l=Label.new()
+	l.text=msg
+	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_color_override("font_color",Color(color))
+	parent.add_child(l)
+	return l
+
+func button(parent,msg,fn,disabled=false):
+	var b=Button.new()
+	b.text=msg
+	if parent==actions or parent==tools:
+		b.custom_minimum_size.y=42
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.disabled=disabled
+	b.focus_mode=Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size",16)
+	b.add_theme_color_override("font_color",Color("f1d9a5"))
+	b.add_theme_stylebox_override("normal",style("1c3039"))
+	b.add_theme_stylebox_override("hover",style("57432e",GOLD))
+	b.add_theme_stylebox_override("pressed",style("845839"))
+	b.add_theme_stylebox_override("disabled",style("182127","393e40"))
+	b.pressed.connect(fn)
+	parent.add_child(b)
+	return b
+
+func clear(parent):
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
+func _ready():
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var font=SystemFont.new()
+	font.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","SimHei"])
+	root.theme=Theme.new()
+	root.theme.default_font=font
+	shade=ColorRect.new()
+	root.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	shade.material=ShaderMaterial.new()
+	shade.material.shader=preload("res://sneak.gdshader")
+	shade.hide()
+	root.add_child(tags)
+	tags.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var header=panel(root,Control.PRESET_TOP_LEFT,Vector2(18,18),340)
+	label(header,"千 囱 之 城     /     零 号 死 账",13,GOLD)
+	title=label(header,"",22)
+	task=label(header,"",15,JADE)
+	task.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	ribbon=row(header)
+	var mapbox=panel(root,Control.PRESET_TOP_RIGHT,Vector2(-252,18),234)
+	minimap=Control.new()
+	minimap.custom_minimum_size=Vector2(210,88)
+	mapbox.add_child(minimap)
+	minimap.draw.connect(draw_map)
+	minimap.gui_input.connect(map_click)
+	roster=panel(root,Control.PRESET_TOP_RIGHT,Vector2(-252,132),234)
+	book=panel(root,Control.PRESET_BOTTOM_LEFT,Vector2(18,-358),355)
+	var head=row(book)
+	counter=label(head,"冒险记录",14,GOLD)
+	counter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	button(head,"最新",latest)
+	button(head,"展开",resize_book)
+	button(head,"收起",fold)
+	history=RichTextLabel.new()
+	history.custom_minimum_size=Vector2(333,123)
+	history.add_theme_font_size_override("normal_font_size",15)
+	history.add_theme_color_override("default_color",Color("e7e0ca"))
+	history.scroll_following=true
+	book.add_child(history)
+	footer=panel(root,Control.PRESET_CENTER_BOTTOM,Vector2(-500,-158),1000)
+	combat=label(footer,"",17,JADE)
+	tools=row(footer)
+	actions=row(footer)
+	caption=label(root,"",21,GOLD)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	caption.grow_horizontal=Control.GROW_DIRECTION_BOTH
+	caption.position.y=155
+	caption.add_theme_stylebox_override("normal",style(INK,GOLD,16))
+	caption.hide()
+	root.add_child(modal)
+	modal.color=Color("060e16b8")
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center=CenterContainer.new()
+	modal.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame=PanelContainer.new()
+	center.add_child(frame)
+	frame.add_theme_stylebox_override("panel",style("112128fa","ba9156",26))
+	var sc=ScrollContainer.new()
+	sc.custom_minimum_size=Vector2(820,530)
+	frame.add_child(sc)
+	sheet=VBoxContainer.new()
+	sheet.custom_minimum_size.x=795
+	sheet.add_theme_constant_override("separation",9)
+	sc.add_child(sheet)
+	modal.visibility_changed.connect(func():
+		if modal.visible: sheet.get_parent().scroll_vertical=0)
+	modal.hide()
+
+func show_page(heading,body):
+	dialogue="" if heading.begins_with("装备") or heading.begins_with("搜索") or heading.begins_with("调查") or heading.begins_with("千囱") or heading.begins_with("雾港") else heading+"    "+body
+	sheet.get_parent().custom_minimum_size.y=540 if heading.begins_with("装备") or heading.begins_with("搜索") or heading.begins_with("调查") else 445 if heading.begins_with("千囱") else 385
+	modal.show()
+	clear(sheet)
+	sheet.get_parent().scroll_vertical=0
+	label(sheet,"R I V E T    S T R E E T     /     零 号 死 账",13,GOLD)
+	label(sheet,heading,27)
+	var desc=label(sheet,body,17,JADE)
+	desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	sheet.add_child(HSeparator.new())
+
+func option(msg,fn):
+	return button(sheet,msg,choose.bind(msg,fn,dialogue))
+
+func choose(msg,fn,text):
+	if not text.is_empty() and not g.creating:
+		g.record(text+"\n› "+msg,"剧情")
+	fn.call()
+
+func tag(msg,col,fn):
+	var b=button(tags,msg,fn)
+	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	b.add_theme_color_override("font_color",Color(col))
+	b.add_theme_font_size_override("font_size",14)
+	b.add_theme_stylebox_override("normal",style("102028dd","605545",5))
+	return b
+func row(parent):
+	var box=HBoxContainer.new()
+	box.add_theme_constant_override("separation",7)
+	parent.add_child(box)
+	return box
+
+func latest():
+	history.show()
+	history.scroll_following=true
+	history.scroll_to_line(max(0,history.get_line_count()-1))
+	unread=0
+	counter.text="冒险记录"
+
+func feed(msg):
+	var bar=history.get_v_scroll_bar()
+	var near=bar.value+bar.page>=bar.max_value-8 and history.visible
+	history.scroll_following=near
+	history.add_text("\n"+msg)
+	if near: unread=0
+	else: unread+=1
+	counter.text="冒险记录"+("  +%d"%unread if unread else "")
+
+func resize_book():
+	expanded=not expanded
+	history.show()
+	history.custom_minimum_size.y=317 if expanded else 123
+	book.get_parent().offset_top=-552 if expanded else -358
+	book.get_parent().reset_size()
+	book.get_child(0).get_child(2).text="缩小" if expanded else "展开"
+
+func fold():
+	history.visible=not history.visible
+	book.get_child(0).get_child(3).text="收起" if history.visible else "打开"
+	book.get_parent().offset_top=(-552 if expanded else -358) if history.visible else -229
+	book.get_parent().reset_size()
+
+func draw_map():
+	if not g or not g.data: return
+	var unit=minimap.size/Vector2(g.data.width,g.data.height)
+	minimap.draw_rect(Rect2(Vector2.ZERO,minimap.size),Color("192f37"))
+	for b in g.data.blocks: minimap.draw_rect(Rect2((Vector2(b[0],b[1])-Vector2(.5,.5))*unit,Vector2(b[2],b[3])*unit),Color("0a141e"))
+	for id in g.points:
+		var c="edc582"
+		if id in g.enemies or id in g.data.get("squad",{}): c="fa654a"
+		elif id in ["dock","tent","clinic","exit"]: c="50c6ff"
+		elif id.begins_with("dead"): c="927264"
+		minimap.draw_circle(Vector2(g.points[id])*unit,2.6,Color(c))
+	for a in g.team: minimap.draw_circle(Vector2(a.position.x,a.position.z)*unit,3.1,Color(JADE))
+	minimap.draw_arc(Vector2(g.focus.x,g.focus.z)*unit,10,0,TAU,24,Color.WHITE,1.)
+
+func map_click(e):
+	if e is InputEventMouseButton and e.pressed and not g.busy:
+		var p=e.position/minimap.size
+		g.focus=Vector3(p.x*g.data.width,0,p.y*g.data.height)
+		g.follow=false
+func glyph(msg,col):
+	var im=Image.create(24,24,false,Image.FORMAT_RGBA8)
+	var color=Color(col)
+	var pixels=[]
+	if "血清" in msg:
+		pixels=["  ##  ","  ##  ","######","######","  ##  ","  ##  "]
+	elif msg.begins_with("1 "):
+		pixels=["  #   ","######","##### "," # #  "," ##   ","##    "]
+	elif msg.begins_with("2 "):
+		pixels=["     #","    ##","   ## ","# ##  "," ##   ","#  #  "]
+	elif "装填" in msg or "排障" in msg:
+		pixels=[" #  # "," #  # ","## ## ","## ## ","## ## ","## ## "]
+	elif "防守" in msg:
+		pixels=["  ##  ","######","##  ##","##  ##"," #### ","  ##  "]
+	else:
+		pixels=["   #  ","  ##  "," #### ","####  ","  #   "," #    "]
+	for y in pixels.size():
+		for x in 6:
+			if pixels[y][x]=="#": im.fill_rect(Rect2i(3+3*x,3+3*y,3,3),color)
+	return ImageTexture.create_from_image(im)
