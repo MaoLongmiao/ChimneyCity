@@ -22,6 +22,9 @@ var aim=0.
 var kick=0.
 var hit=0.
 var dog=false
+const PIXEL=.022
+const HEIGHT=1.46
+var base_ring
 var dead=false
 var resting=false
 var heading=.45
@@ -60,7 +63,7 @@ func construct(factory,id):
 	var c=COATS[id]
 	var brass_arm=id in ["greg","veteran","thug"]
 	var skin="b56f48" if brass_arm else "d99668"
-	scale=Vector3.ONE*{"greg":1.18,"thug":1.1,"finn":.82,"otto":1.06}.get(id,1.)
+	scale=Vector3.ONE*{"greg":1.06,"thug":1.045,"finn":.92,"otto":.98}.get(id,1.)
 	var hip=bone("Pelvis","",Vector3(0,.84,0))
 	ball(hip,0,-.015,0,.48,.32,.35,DARK)
 	var body=bone("Spine","Pelvis",Vector3.ZERO)
@@ -132,8 +135,9 @@ func construct(factory,id):
 	add_child(sprite)
 	sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.pixel_size=.066
-	sprite.position.y=1.19
+	sprite.pixel_size=PIXEL
+	sprite.offset.y=31
+	sprite.position.y=.054
 	sprite.cast_shadow=0
 	sprite.shaded=false
 	sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED
@@ -198,6 +202,16 @@ func draw_frame():
 	var step=roundi(sin(phase)*moving)
 	sprite.flip_h=sin(angle)<-.08
 	sprite.texture=Pixel.frame("dog" if dog else role,step,crouched>.48,aim>.52,cos(angle)<-.42,gun,hit>.56)
-	sprite.position.y=1.19+.093*kick
+	sprite.position.y=.054+.06*kick
 	if resting and not crouch: sprite.modulate=Color("a3968c")
 	else: sprite.modulate=Color.WHITE
+func set_board(active):
+	if dead: return
+	if base_ring: base_ring.visible=not active
+	sprite.no_depth_test=active
+
+func screen_height():
+	return HEIGHT*scale.y
+
+func screen_foot(cam,px):
+	return cam.unproject_position(position)+Vector2(sprite.offset.x*PIXEL*scale.y*px,0)

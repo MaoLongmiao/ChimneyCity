@@ -1,0 +1,337 @@
+{
+  "areas": [
+    {
+      "id": "street",
+      "map": "data/street.json",
+      "doors": [
+        {
+          "trigger": "tent",
+          "to": "tent",
+          "at": [
+            3,
+            7
+          ]
+        },
+        {
+          "trigger": "clinic",
+          "to": "clinic",
+          "at": [
+            3,
+            7
+          ]
+        },
+        {
+          "trigger": "dock",
+          "to": "dock",
+          "at": [
+            2,
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tent",
+      "map": "data/tent.json",
+      "doors": [
+        {
+          "trigger": "exit",
+          "to": "street",
+          "at": [
+            27,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clinic",
+      "map": "data/clinic.json",
+      "doors": [
+        {
+          "trigger": "exit",
+          "to": "street",
+          "at": [
+            25,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dock",
+      "map": "data/dock.json",
+      "doors": [
+        {
+          "trigger": "exit",
+          "to": "street",
+          "at": [
+            30,
+            8
+          ]
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "rivet.null",
+      "title": "零号死账",
+      "area": "street",
+      "stages": [
+        {
+          "when": "ending",
+          "text": "吊桥已放下。你的名字从账本上消失了。",
+          "done": true
+        },
+        {
+          "when": "boss",
+          "text": "转动吊桥绞盘",
+          "done": false
+        },
+        {
+          "when": "death",
+          "text": "击败铁鸦，守住吊桥",
+          "done": false
+        },
+        {
+          "when": "post",
+          "text": "集齐四人，去煤码头的吊桥关卡",
+          "done": false
+        },
+        {
+          "when": "gate",
+          "text": "寻找队友，调查街东邮管",
+          "done": false
+        },
+        {
+          "when": "",
+          "text": "调查高压总阀",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "rivet.camp",
+      "title": "暴走的铁臂",
+      "area": "tent",
+      "stages": [
+        {
+          "when": "camp=fight",
+          "text": "已击退回收队。老兵的枪声惊动了铁鸦。",
+          "done": true
+        },
+        {
+          "when": "camp=rust",
+          "text": "铁臂终于停了。",
+          "done": true
+        },
+        {
+          "when": "camp=cut",
+          "text": "母管泄压。老兵活着被押走。",
+          "done": true
+        },
+        {
+          "when": "camp=leave",
+          "text": "工棚里又响起了铁指的敲击声。",
+          "done": false
+        },
+        {
+          "when": "gate",
+          "text": "去老兵帐篷，查明铁臂失控的原因。",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "rivet.night",
+      "title": "夜班最后一人",
+      "area": "clinic",
+      "stages": [
+        {
+          "when": "rivet.name=returned",
+          "text": "埃利斯的名字已写回灵位，四十七号工牌也还给了他。",
+          "done": true
+        },
+        {
+          "when": "rivet.name=refused",
+          "text": "工牌留给了老兵，由他们送还。",
+          "done": true
+        },
+        {
+          "when": "rivet.name=carrying",
+          "text": "把四十七号工牌送到缄默医馆的灵位。",
+          "done": false
+        },
+        {
+          "when": "camp=fight",
+          "text": "去老兵帐篷问问步枪上的工牌。",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "rivet.clinic",
+      "title": "死人的分期",
+      "area": "clinic",
+      "stages": [
+        {
+          "when": "clinic=shortcut",
+          "text": "执事取走义肢，留下了侧门钥匙。",
+          "done": true
+        },
+        {
+          "when": "clinic",
+          "text": "矿工保住了最后的体面。",
+          "done": true
+        },
+        {
+          "when": "gate",
+          "text": "与缄默医馆的守灵修女交谈。",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "scenes": {
+    "rivet.victory": {
+      "area": "tent",
+      "title": "老兵帐篷  /  点名",
+      "beats": [
+        {
+          "actor": "survivor",
+          "speaker": "老兵",
+          "line": "赫克。鲁本。伊森。……能听见的，敲一下管子。",
+          "cue": "metal"
+        },
+        {
+          "actor": "pipe",
+          "speaker": "工棚深处",
+          "line": "铁管里传来几下沉闷的回声。远处，一声尖哨穿过了煤雾。",
+          "cue": "valve"
+        },
+        {
+          "actor": "greg",
+          "speaker": "格雷戈",
+          "line": "这哨子我认得。桥头要添两把枪了。",
+          "when": "party:格雷戈"
+        },
+        {
+          "actor": "survivor",
+          "speaker": "老兵",
+          "line": "这杆军用步枪归你。背带上那块铜牌先别扔。四十七号，埃利斯，昨夜替我下的井。"
+        },
+        {
+          "actor": "survivor",
+          "speaker": "老兵",
+          "line": "缄默医馆只肯在灵位上写工号。替我告诉修女，他有名字。"
+        }
+      ],
+      "choices": [
+        {
+          "text": "我替你把工牌送过去。",
+          "key": "rivet.name",
+          "value": "carrying",
+          "note": "接下四十七号工牌。去缄默医馆找埃利斯的灵位。"
+        },
+        {
+          "text": "留给你们吧。战友该亲自去送他。",
+          "key": "rivet.name",
+          "value": "refused",
+          "note": "老兵收起工牌，约定天亮后去守灵。"
+        }
+      ],
+      "triggers": [
+        "won.workers",
+        "talk.veteran",
+        "talk.rub",
+        "talk.eth"
+      ],
+      "when": "camp=fight&!rivet.name"
+    },
+    "rivet.rust": {
+      "area": "tent",
+      "title": "老兵帐篷  /  停摆",
+      "beats": [
+        {
+          "actor": "pipe",
+          "speaker": "母管",
+          "line": "最后一截活塞松了劲，铁手落回泥地。这一次，没有人应声。",
+          "cue": "metal"
+        },
+        {
+          "actor": "greg",
+          "speaker": "格雷戈",
+          "line": "别拿走他们的军牌。等雾散了，家里人还要来认。",
+          "when": "party:格雷戈"
+        },
+        {
+          "actor": "pipe",
+          "speaker": "工棚深处",
+          "line": "你关上漏气的阀门。门口只剩风在吹。"
+        }
+      ],
+      "triggers": [
+        "won.rust"
+      ]
+    },
+    "rivet.memorial": {
+      "area": "clinic",
+      "title": "缄默医馆  /  一盏矿灯",
+      "beats": [
+        {
+          "actor": "memorial",
+          "speaker": "灯座上的铭文",
+          "line": "北井四十七号。夜班。工伤身故。遗属栏一片空白。",
+          "when": "!rivet.name=returned"
+        },
+        {
+          "actor": "memorial",
+          "speaker": "缄默医馆",
+          "line": "白布下有一截空荡的袖口，蜡烛旁搁着拆下的螺钉。",
+          "when": "clinic=shortcut"
+        },
+        {
+          "actor": "memorial",
+          "speaker": "守灵修女",
+          "line": "他们说他还欠三期。我问，那井底欠他的那一口气，谁来还？",
+          "when": "!clinic"
+        },
+        {
+          "actor": "memorial",
+          "speaker": "守灵修女",
+          "line": "这只手保住了。明早他女儿来的时候，还能握一握。",
+          "when": "clinic&!clinic=shortcut"
+        },
+        {
+          "actor": "memorial",
+          "speaker": "四十七号工牌",
+          "line": "铜牌背面刻着两个歪歪扭扭的小字，爸爸。",
+          "when": "rivet.name=carrying"
+        },
+        {
+          "actor": "memorial",
+          "speaker": "守灵修女",
+          "line": "埃利斯。名字已经写好了。等他女儿来，我就告诉她，他替一位老朋友下了最后一趟井。",
+          "when": "rivet.name=returned"
+        }
+      ],
+      "choices": [
+        {
+          "text": "系上铜牌，在灯下写下「埃利斯」。",
+          "when": "rivet.name=carrying",
+          "key": "rivet.name",
+          "value": "returned",
+          "note": "灯座上终于有了名字。格雷戈对你点了点头。",
+          "rep": 1
+        },
+        {
+          "text": "静静守一会儿，随后离开。"
+        }
+      ],
+      "triggers": [
+        "talk.memorial"
+      ]
+    }
+  }
+}

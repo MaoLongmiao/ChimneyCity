@@ -1,7 +1,7 @@
 extends CanvasLayer
-const GOLD="edc486"
+const GOLD="ffcf83"
 const JADE="92dfce"
-const INK="0c1721f6"
+const INK="0c1822f5"
 var root=Control.new()
 var tags=Control.new()
 var modal=ColorRect.new()
@@ -19,11 +19,23 @@ var caption
 var tools
 var book
 var minimap
+const ACTION="67f692"
+const BONUS="ffae50"
+const MOVE="56ceff"
+const AMMO="d4abff"
+var resources
+var navigation
+var close_button
 var ribbon
 var footer
+var finish
+var dock
+var large=false
+var scale_switch
 var expanded=false
 var counter
 var unread=0
+var history_start=0
 
 func style(bg,border="826543",margin=10):
 	var s=StyleBoxFlat.new()
@@ -32,7 +44,7 @@ func style(bg,border="826543",margin=10):
 	s.set_border_width_all(1)
 	s.shadow_color=Color("00000061")
 	s.shadow_size=3
-	s.set_corner_radius_all(3)
+	s.set_corner_radius_all(7)
 	s.content_margin_left=margin
 	s.content_margin_right=margin
 	s.content_margin_top=margin*.65
@@ -70,16 +82,17 @@ func button(parent,msg,fn,disabled=false):
 	var b=Button.new()
 	b.text=msg
 	if parent==actions or parent==tools:
-		b.custom_minimum_size.y=42
+		b.custom_minimum_size.y=78 if parent==actions else 49
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.mouse_default_cursor_shape=Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
 	b.disabled=disabled
 	b.focus_mode=Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size",16)
-	b.add_theme_color_override("font_color",Color("f1d9a5"))
-	b.add_theme_stylebox_override("normal",style("1c3039"))
+	b.add_theme_font_size_override("font_size",22 if parent==actions else 19 if parent==tools or parent==ribbon else 18)
+	b.add_theme_color_override("font_color",Color("fff0ce"))
+	b.add_theme_stylebox_override("normal",style("203843","4b696e"))
 	b.add_theme_stylebox_override("hover",style("57432e",GOLD))
 	b.add_theme_stylebox_override("pressed",style("845839"))
-	b.add_theme_stylebox_override("disabled",style("182127","393e40"))
+	b.add_theme_stylebox_override("disabled",style("151f28","2b3940"))
 	b.pressed.connect(fn)
 	parent.add_child(b)
 	return b
@@ -107,36 +120,54 @@ func _ready():
 	root.add_child(tags)
 	tags.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var header=panel(root,Control.PRESET_TOP_LEFT,Vector2(18,18),340)
-	label(header,"千 囱 之 城     /     零 号 死 账",13,GOLD)
-	title=label(header,"",22)
-	task=label(header,"",15,JADE)
+	var header=panel(root,Control.PRESET_TOP_LEFT,Vector2(20,20),440)
+	header.add_theme_constant_override("separation",8)
+	title=label(header,"",27,GOLD)
+	task=label(header,"",19,JADE)
 	task.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	ribbon=row(header)
-	var mapbox=panel(root,Control.PRESET_TOP_RIGHT,Vector2(-252,18),234)
+	navigation=row(header)
+	var mapbox=panel(root,Control.PRESET_TOP_RIGHT,Vector2(-304,20),284)
 	minimap=Control.new()
-	minimap.custom_minimum_size=Vector2(210,88)
+	minimap.custom_minimum_size=Vector2(262,94)
 	mapbox.add_child(minimap)
 	minimap.draw.connect(draw_map)
 	minimap.gui_input.connect(map_click)
-	roster=panel(root,Control.PRESET_TOP_RIGHT,Vector2(-252,132),234)
-	book=panel(root,Control.PRESET_BOTTOM_LEFT,Vector2(18,-358),355)
+	roster=panel(root,Control.PRESET_TOP_RIGHT,Vector2(-304,138),284)
+	book=panel(root,Control.PRESET_BOTTOM_LEFT,Vector2(20,-402),324)
 	var head=row(book)
-	counter=label(head,"冒险记录",14,GOLD)
+	head.add_theme_constant_override("separation",5)
+	counter=label(head,"记录",18,GOLD)
 	counter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button(head,"最新",latest)
 	button(head,"展开",resize_book)
 	button(head,"收起",fold)
 	history=RichTextLabel.new()
-	history.custom_minimum_size=Vector2(333,123)
-	history.add_theme_font_size_override("normal_font_size",15)
+	history.custom_minimum_size=Vector2(302,99)
+	history.add_theme_font_size_override("normal_font_size",18)
 	history.add_theme_color_override("default_color",Color("e7e0ca"))
 	history.scroll_following=true
 	book.add_child(history)
-	footer=panel(root,Control.PRESET_CENTER_BOTTOM,Vector2(-500,-158),1000)
-	combat=label(footer,"",17,JADE)
+	history.get_v_scroll_bar().value_changed.connect(older_history)
+	var base=panel(root,Control.PRESET_CENTER_BOTTOM,Vector2(-700,-226),1400)
+	base.get_parent().add_theme_stylebox_override("panel",style(INK,"977344",13))
+	dock=row(base)
+	dock.add_theme_constant_override("separation",16)
+	footer=VBoxContainer.new()
+	footer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	footer.add_theme_constant_override("separation",9)
+	dock.add_child(footer)
+	combat=label(footer,"",21,JADE)
+	resources=row(footer)
+	resources.hide()
 	tools=row(footer)
 	actions=row(footer)
+	finish=button(dock,"结束回合\n[ 空格 ]",func(): g.tactics.advance())
+	finish.custom_minimum_size=Vector2(173,130)
+	finish.add_theme_font_size_override("font_size",23)
+	finish.add_theme_stylebox_override("normal",style("704325","efba6c",14))
+	finish.add_theme_stylebox_override("hover",style("a86732","ffe2a5",14))
+	finish.hide()
 	caption=label(root,"",21,GOLD)
 	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	caption.grow_horizontal=Control.GROW_DIRECTION_BOTH
@@ -153,25 +184,45 @@ func _ready():
 	center.add_child(frame)
 	frame.add_theme_stylebox_override("panel",style("112128fa","ba9156",26))
 	var sc=ScrollContainer.new()
-	sc.custom_minimum_size=Vector2(820,530)
-	frame.add_child(sc)
+	sc.custom_minimum_size=Vector2(945,530)
+	var contents=VBoxContainer.new()
+	frame.add_child(contents)
+	var top=row(contents)
+	spacer(top)
+	close_button=button(top,"关闭   ×",func():g.close())
+	close_button.custom_minimum_size=Vector2(112,44)
+	close_button.add_theme_font_size_override("font_size",21)
+	close_button.add_theme_stylebox_override("normal",style("573032","cc8766"))
+	contents.add_child(sc)
 	sheet=VBoxContainer.new()
-	sheet.custom_minimum_size.x=795
+	sheet.custom_minimum_size.x=920
 	sheet.add_theme_constant_override("separation",9)
 	sc.add_child(sheet)
 	modal.visibility_changed.connect(func():
 		if modal.visible: sheet.get_parent().scroll_vertical=0)
 	modal.hide()
 
+func toggle_scale():
+	large=not large
+	get_window().content_scale_size=Vector2i(1248,780) if large else Vector2i(1440,900)
+	var bar=dock.get_parent().get_parent()
+	var width=1208 if large else 1400
+	bar.custom_minimum_size.x=width
+	bar.offset_left=-width/2.
+	bar.offset_right=width/2.
+	finish.custom_minimum_size.x=155 if large else 173
+	if is_instance_valid(scale_switch): scale_switch.text="标准 F2" if large else "放大 F2"
+
 func show_page(heading,body):
 	dialogue="" if heading.begins_with("装备") or heading.begins_with("搜索") or heading.begins_with("调查") or heading.begins_with("千囱") or heading.begins_with("雾港") else heading+"    "+body
-	sheet.get_parent().custom_minimum_size.y=540 if heading.begins_with("装备") or heading.begins_with("搜索") or heading.begins_with("调查") else 445 if heading.begins_with("千囱") else 385
+	close_button.get_parent().visible=heading.begins_with("装备") or heading.begins_with("搜索")
+	sheet.get_parent().custom_minimum_size.y=656 if heading.begins_with("装备") or heading.begins_with("搜索") or heading.begins_with("调查") else 500 if heading.begins_with("千囱") else 385
 	modal.show()
 	clear(sheet)
 	sheet.get_parent().scroll_vertical=0
-	label(sheet,"R I V E T    S T R E E T     /     零 号 死 账",13,GOLD)
+	if not close_button.get_parent().visible: label(sheet,"R I V E T    S T R E E T     /     零 号 死 账",13,GOLD)
 	label(sheet,heading,27)
-	var desc=label(sheet,body,17,JADE)
+	var desc=label(sheet,body,20,JADE)
 	desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	sheet.add_child(HSeparator.new())
 
@@ -183,47 +234,109 @@ func choose(msg,fn,text):
 		g.record(text+"\n› "+msg,"剧情")
 	fn.call()
 
+func health(parent,hp,cap,enemy=false):
+	var bar=ProgressBar.new()
+	parent.add_child(bar)
+	bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	bar.max_value=max(1,cap)
+	bar.value=hp
+	bar.show_percentage=false
+	bar.custom_minimum_size.y=9 if enemy else 14
+	bar.add_theme_stylebox_override("background",style("330f20","632332",0))
+	bar.add_theme_stylebox_override("fill",style("ff304f" if enemy else "ff3759","ff8c83",0))
+	return bar
+
+func enemy_health(tag,hp):
+	var bar=tag.get_node_or_null("Life")
+	if bar==null:
+		bar=health(tag,hp,hp,true)
+		bar.name="Life"
+		tag.custom_minimum_size=Vector2(118,42)
+		bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		bar.offset_left=4
+		bar.offset_right=-4
+		bar.offset_top=-11
+		bar.offset_bottom=-2
+		for state in ["normal","hover","pressed","disabled"]:
+			var box=style("321620" if state!="hover" else "793932","a95350",7)
+			box.content_margin_bottom=14
+			tag.add_theme_stylebox_override(state,box)
+	bar.value=hp
+
+func badge(parent,msg,col,available,small=false):
+	var l=label(parent,msg,16 if small else 21,col if available else "90959a")
+	var bg=style("0d2129" if available else "151b23",col if available else "35414c",3 if small else 8)
+	bg.content_margin_top=1 if small else 4
+	bg.content_margin_bottom=1 if small else 4
+	l.add_theme_stylebox_override("normal",bg)
+	return l
+
+func points(parent,act,bonus,steps,small=false):
+	parent.add_theme_constant_override("separation",4 if small else 10)
+	badge(parent,("◆ " if small else "◆ 行动 ")+str(int(act)),ACTION,act,small)
+	badge(parent,("● " if small else "● 附赠 ")+str(int(bonus)),BONUS,bonus,small)
+	badge(parent,("移动 " if small else "移动 ")+str(steps)+("格" if small else " 格"),MOVE,steps>0,small)
+
 func tag(msg,col,fn):
 	var b=button(tags,msg,fn)
 	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	b.add_theme_color_override("font_color",Color(col))
-	b.add_theme_font_size_override("font_size",14)
-	b.add_theme_stylebox_override("normal",style("102028dd","605545",5))
+	b.add_theme_font_size_override("font_size",17)
+	b.add_theme_stylebox_override("normal",style("0b151eee","966842",7))
 	return b
 func row(parent):
 	var box=HBoxContainer.new()
-	box.add_theme_constant_override("separation",7)
+	box.add_theme_constant_override("separation",10)
 	parent.add_child(box)
 	return box
 
+func load_history():
+	history_start=max(0,g.s.history.size()-200)
+	history.text="\n".join(g.s.history.slice(history_start))
+
+func older_history(value):
+	if value>1 or history_start<=0 or not history.visible or history.get_v_scroll_bar().max_value<=history.size.y: return
+	history.scroll_following=false
+	var bottom=history.get_v_scroll_bar().max_value
+	history_start=max(0,history_start-200)
+	history.text="\n".join(g.s.history.slice(history_start))
+	var bar=history.get_v_scroll_bar()
+	bar.set_deferred("value",max(2,bar.max_value-bottom))
+
 func latest():
 	history.show()
+	book.get_parent().offset_top=-568 if expanded else -402
+	book.get_child(0).get_child(3).text="收起"
 	history.scroll_following=true
 	history.scroll_to_line(max(0,history.get_line_count()-1))
 	unread=0
-	counter.text="冒险记录"
+	counter.text="记录"
 
 func feed(msg):
 	var bar=history.get_v_scroll_bar()
 	var near=bar.value+bar.page>=bar.max_value-8 and history.visible
 	history.scroll_following=near
-	history.add_text("\n"+msg)
+	if near and g.s.history.size()-history_start>400: load_history()
+	else: history.add_text("\n"+msg)
 	if near: unread=0
 	else: unread+=1
-	counter.text="冒险记录"+("  +%d"%unread if unread else "")
+	counter.text="记录"+("  +%d"%unread if unread else "")
 
 func resize_book():
+	book.get_child(0).get_child(3).text="收起"
 	expanded=not expanded
+	book.get_parent().custom_minimum_size.x=475 if expanded else 324
+	history.custom_minimum_size.x=453 if expanded else 302
 	history.show()
-	history.custom_minimum_size.y=317 if expanded else 123
-	book.get_parent().offset_top=-552 if expanded else -358
+	history.custom_minimum_size.y=265 if expanded else 99
+	book.get_parent().offset_top=-568 if expanded else -402
 	book.get_parent().reset_size()
 	book.get_child(0).get_child(2).text="缩小" if expanded else "展开"
 
 func fold():
 	history.visible=not history.visible
 	book.get_child(0).get_child(3).text="收起" if history.visible else "打开"
-	book.get_parent().offset_top=(-552 if expanded else -358) if history.visible else -229
+	book.get_parent().offset_top=(-568 if expanded else -402) if history.visible else -300
 	book.get_parent().reset_size()
 
 func draw_map():

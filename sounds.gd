@@ -35,7 +35,7 @@ func _ready():
 		bank[pair[0]]=sample
 
 func cue(key,db=-8.,pitch=1.):
-	if muted: return
+	if muted or DisplayServer.get_name()=="headless": return
 	var player=AudioStreamPlayer.new()
 	add_child(player)
 	player.stream=bank[key]

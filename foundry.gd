@@ -242,6 +242,7 @@ func build(data,area):
 		for x in range(32):
 			part(self,Vector3(x,.012,7),Vector3(.2,.021,1.9),"352f2a")
 	for r in data.blocks:
+		if area=="clinic" and r[0]==8 and r[1]==2: continue
 		var a=group(Vector3(r[0]+(r[2]-1)*.5,0,r[1]+(r[3]-1)*.5))
 		if r[2]==1:
 			for y in [.28,.8,1.32]: pipe(a,Vector3(0,y,0),r[3],.46,2)
@@ -303,7 +304,7 @@ func prop(id,p):
 		fallen.rotation=Vector3(0,0,PI/2)
 		fallen.sprite.billboard=BaseMaterial3D.BILLBOARD_DISABLED
 		fallen.sprite.rotation=Vector3.ZERO
-		fallen.position+=Vector3(1.19,.12,0)
+		fallen.position+=Vector3(.72,.12,0)
 	else: crate(a)
 	return a
 

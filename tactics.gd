@@ -6,7 +6,10 @@ var skill_page=0
 var panel=0
 var veterans={}
 var rigged=[]
-func roll(d): return rigged.pop_front() if rigged.size() else randi_range(1,d)
+func roll(d): return rigged.pop_front() if rigged.size() else int(g.rules.ask("roll "+str(d)))
+func preset(i): return rigged[i] if rigged.size()>i else 0
+func consume(count):
+	for i in min(count,rigged.size()): rigged.pop_front()
 var g
 var idx=0
 var mode=0
@@ -17,8 +20,7 @@ var layer
 var paths={}
 var phase=false
 var east=false
-var cursor
-var cover={}
+var canvas=preload("res://board_view.gd").new()
 var snapshot
 
 func ready_for_input():
@@ -51,9 +53,7 @@ func begin(second=false,stage="entry"):
 	else:
 		g.grid.set_point_solid(Vector2i(10,7),false)
 		g.art.gate.hide()
-	snapshot={}
-	for key in g.s.FIELDS: snapshot[key]=g.s.get(key)
-	snapshot=snapshot.duplicate(true)
+	snapshot=g.s.Checkpoint()
 	g.battle=true
 	g.stealth=false
 	phase=false
@@ -61,27 +61,10 @@ func begin(second=false,stage="entry"):
 	used.clear()
 	stunned.clear()
 	defended.clear()
-	var taken=[]
-	cover.clear()
-	for r in g.data.blocks:
-		for x in range(int(r[0]),int(r[0]+r[2])):
-			for z in range(int(r[1]),int(r[1]+r[3])): cover[Vector2i(x,z)]=1
-	for i in g.team.size():
-		var best=g.s.pos
-		var score=INF
-		for x in range(g.s.pos.x-4,g.s.pos.x+5):
-			for z in range(g.s.pos.y-4,g.s.pos.y+5):
-				var p=Vector2i(x,z)
-				if not g.grid.is_in_boundsv(p) or g.grid.is_point_solid(p) or p in taken: continue
-				var cost=p.distance_to(g.s.pos)+.34*p.distance_to(pos(i))
-				for other in taken:
-					if other.distance_to(p)<2.: cost+=9
-				if cost<score and not g.grid.get_id_path(g.s.pos,p).is_empty():
-					best=p
-					score=cost
-		g.team[i].position=g.xyz(best)
-		taken.append(best)
-	g.camera.size=max(g.camera.size,11.)
+	var arranged=g.rules.decode(g.rules.ask("formation %d %s %s"%[g.rules.key(g.s.pos),g.rules.pack(g.rules.solids(g)),g.rules.pack(occupied())]))
+	for i in g.team.size(): g.team[i].position=g.xyz(arranged[i])
+	g.pitch=g.BATTLE_PITCH
+
 	g.record("首轮潜袭命中 +2" if surprise else "交战开始，选择武器再点目标。")
 	select(0)
 
@@ -92,7 +75,7 @@ func select(i):
 	panel=0
 	g.treat=false
 	aim=false
-	g.steps=2 if unit().wear<30 and roll(20)<6 else 5+g.s.stat(i,7)
+	g.steps=int(g.rules.ask("movement %d %d %d"%[g.s.stat(i,7),unit().wear,roll(20) if unit().wear<30 else 20]))
 	g.ammo_action=true
 	g.healing=true
 	g.follow=true
@@ -117,24 +100,7 @@ func spec():
 	return [name,10 if magic() else weapon()[1],(13 if magic() else weapon()[2]+weapon()[3])+(5 if mode==2 else 0)]
 
 func valid(p,q,r):
-	if p.distance_to(q)>r+.01: return false
-	for j in range(1,32):
-		var v=Vector2(p).lerp(Vector2(q),j/32.)
-		if Vector2i(v.round()) in cover: return false
-	return true
-
-func reachable(from,limit,block):
-	var all={from:[]}
-	var queue=[from]
-	while not queue.is_empty():
-		var q=queue.pop_front()
-		if all[q].size()>=limit: continue
-		for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.UP]:
-			var p=q+d
-			if p in all or p in block or not g.grid.is_in_boundsv(p) or g.grid.is_point_solid(p): continue
-			all[p]=all[q]+[p]
-			queue.append(p)
-	return all
+	return g.rules.ask("sight %d %d %s"%[g.rules.key(p),g.rules.key(q),r])=="1"
 
 func occupied():
 	var taken=[]
@@ -146,34 +112,20 @@ func erase_layer():
 		layer.hide()
 		layer.queue_free()
 	layer=null
+	canvas.previous=[]
+	canvas.cells.clear()
 	paths.clear()
 
 func paint():
 	erase_layer()
-	if phase or g.busy: return
 	layer=g.art.group(Vector3.ZERO)
-	paths=reachable(pos(idx),g.steps,occupied())
-	for p in paths:
-		var tile=g.xyz(p)+Vector3.UP*.103
-		if p==pos(idx):
-			g.art.ring(g.art.group(tile,layer),1.29,"fcf08c")
-			continue
-		for j in [-1,1]:
-			for k in [-1,1]:
-				g.art.part(layer,tile+Vector3(j*.365,0,k*.365),Vector3(.085,.013,.085),"7be8db","box",true)
-	for id in g.enemies:
-		var ok=valid(pos(idx),g.points[id],spec()[1])
-		if ok and g.ammo_action and not (slot()==0 and not magic() and (unit().jam or not unit().ammo)):
-			g.art.ring(g.art.group(g.xyz(g.points[id])+Vector3.UP*.09,layer),1.25,"ff7356")
-	cursor=g.art.group(Vector3.ZERO,layer)
-	cursor.hide()
-	g.art.ring(cursor,.78,"f4f9ff")
+	if ready_for_input(): paths=g.rules.reachable(g,pos(idx),g.steps,occupied())
+	canvas.paint(self,layer)
 
 func hover(tile):
 	if not is_instance_valid(layer): return
-	cursor.visible=paths.has(tile) and tile!=pos(idx)
-	if cursor.visible:
-		cursor.position=g.xyz(tile)+Vector3.UP*.15
+	canvas.trace(self,tile)
+	if paths.has(tile) and tile!=pos(idx):
 		g.ui.task.text="移动 %d 格   /   剩余 %d"%[paths[tile].size(),g.steps-paths[tile].size()]
 	else: g.ui.task.text=hint()
 
@@ -181,16 +133,26 @@ func hint():
 	if phase: return "敌方行动中"
 	if not g.ammo_action: return "行动已用尽   /   可移动或交棒"
 	var w=spec()
-	return "%s    射程 %s    最高 %d"%w
+	return "%s    射程 %s    最高伤害 %d"%w
 
-func action_button(parent,label,callback,reason="",detail="",on=false):
+func action_button(parent,label,callback,reason="",detail="",on=false,command="attack"):
 	var b=g.ui.button(parent,label,callback,reason!="")
 	b.tooltip_text=reason if reason!="" else detail
 	if parent==g.ui.actions and label.length()>2:
-		var col="6c7676" if reason else "f7cd84" if on else "85cdc1"
+		var price=g.rules.costs[command]
+		var quick=price=="Bonus"
+		var col="707784" if reason else g.ui.BONUS if quick else g.ui.ACTION
+		b.text=label+"\n"+("● 附赠" if quick else "◆ 行动")
+		if price=="Free":
+			b.text=label+"\n查看免费"
+			col=g.ui.JADE
+		b.add_theme_font_size_override("font_size",19)
+		b.add_theme_color_override("font_color",Color(col))
 		b.icon=g.ui.glyph(label,col)
 		b.add_theme_constant_override("h_separation",9)
-	if on and not reason: b.add_theme_stylebox_override("normal",g.ui.style("7a4528","ffd280"))
+	if parent==g.ui.tools:
+		b.add_theme_stylebox_override("normal",g.ui.style("23504f","79d7c7") if on else g.ui.style("12232f","38505a"))
+	elif on and not reason: b.add_theme_stylebox_override("normal",g.ui.style("1e483c",g.ui.ACTION))
 	return b
 
 func draw_ui():
@@ -202,33 +164,40 @@ func draw_ui():
 	var quick="正在执行动作" if lock else "附赠动作已用尽" if not g.healing else ""
 	var m=unit()
 	var jam="武器卡壳，请排障" if m.jam else "弹匣已空，请装填" if not m.ammo else ""
-	ui.combat.text="第 %02d 轮     /     %s    ◆ 行动 %d    ● 附赠 %d    移动 %d    AC %d    弹药 %d/%d   %s %s"%[g.turn,"敌方" if phase else g.s.party[idx],int(g.ammo_action),int(g.healing),g.steps,g.s.ac(idx)+(3 if idx in defended else 0),m.ammo,g.s.KIT[m.gear[0]][4],jam,"潜袭 +2" if surprise and g.turn==1 else "瞄准 +3" if aim else ""]
+	ui.clear(ui.resources)
+	ui.label(ui.resources,"第 %02d 轮   /   %s"%[g.turn,"敌方" if phase else g.s.party[idx]],22,ui.GOLD)
+	ui.points(ui.resources,g.ammo_action,g.healing,g.steps)
+	ui.badge(ui.resources,"弹药 %d/%d"%[m.ammo,g.s.KIT[m.gear[0]][4]],ui.AMMO,m.ammo and not m.jam)
+	ui.label(ui.resources,"护甲 %d"%(g.s.ac(idx)+(3 if idx in defended else 0)),19)
+	var state=jam if jam else "潜袭 +2" if surprise and g.turn==1 else "瞄准 +3" if aim else ""
+	if state: ui.label(ui.resources,state,18,"ff926c" if jam else ui.JADE)
 	for p in 3:
 		action_button(ui.tools,["武器与战技","战术动作","物品与装备"][p],switch_tab.bind(p),"正在行动" if lock else "","",panel==p)
-	action_button(ui.tools,"结束回合    空格",advance,"正在行动" if lock else "","交给下一人",true)
-	if kind=="boss" and not g.s.flags.has("exploded"): action_button(ui.tools,"引爆管线",explode,off,"范围 4 格，伤害 14")
+	ui.finish.disabled=lock
+	if kind=="boss" and not g.s.flags.has("exploded"): action_button(ui.tools,"◆ 引爆管线",explode,off,"范围 4 格，伤害 14")
 	if panel==0:
 		for k in 3:
 			var is_gun=k==0 or k==2 and m.job in [1,7]
 			var name=m.gear[k] if k<2 else g.s.SKILLS[m.job]
 			var detail=g.s.describe(name) if k<2 else ["重击 +5","射击 +5","扳手 +5","以太溅射","重锤 +5","治疗最虚弱队友 15","溅射，有反噬风险","射击 +5"][m.job]
-			action_button(ui.actions,str(k+1)+"  "+name,choose.bind(k),off if off else jam if is_gun else "",detail,mode==k)
-		action_button(ui.actions,"排障 R" if m.jam else "装填 R",maneuver.bind(3),quick if quick else "弹匣已满" if not m.jam and m.ammo==g.s.KIT[m.gear[0]][4] else "","附赠动作")
+			action_button(ui.actions,str(k+1)+"  "+name,choose.bind(k),off if off else jam if is_gun else "",detail,mode==k,"skill" if k==2 else "attack")
+		action_button(ui.actions,"排障 R" if m.jam else "装填 R",maneuver.bind(3),quick if quick else "弹匣已满" if not m.jam and m.ammo==g.s.KIT[m.gear[0]][4] else "","附赠动作",false,"reload")
 	if panel==1:
-		var choices=[[g.s.SKILLS[m.job],choose.bind(2),off if off else jam if m.job in [1,7] else "","职业战技"],["7 疾行  +5 移动",maneuver.bind(0),off,"行动"],["8 防守  +3 护甲",maneuver.bind(1),off,"行动"],["9 瞄准  +3 命中",maneuver.bind(2),quick,"附赠动作"]]
+		var choices=[[g.s.SKILLS[m.job],choose.bind(2),off if off else jam if m.job in [1,7] else "","职业战技","skill"],["7 疾行  +5 移动",maneuver.bind(0),off,"行动","sprint"],["8 防守  +3 护甲",maneuver.bind(1),off,"行动","guard"],["9 瞄准  +3 命中",maneuver.bind(2),quick,"附赠动作","aim"]]
 		var pages=ceili(choices.size()/6.)
 		for action in choices.slice(skill_page*6,skill_page*6+6):
-			action_button(ui.actions,action[0],action[1],action[2],action[3])
+			action_button(ui.actions,action[0],action[1],action[2],action[3],false,action[4])
 		if pages>1: action_button(ui.tools,"%d / %d  ›"%[skill_page+1,pages],next_page.bind(pages))
 	if panel==2:
-		action_button(ui.actions,"背包与换装  I",g.bag,"行动中" if lock else "")
-		action_button(ui.actions,"排障 R" if m.jam else "装填 R",maneuver.bind(3),quick if quick else "弹匣已满" if not m.jam and m.ammo==g.s.KIT[m.gear[0]][4] else "")
-	if panel!=1: action_button(ui.actions,"血清 × %d"%g.s.items.get("凝血血清",0),g.target_heal,quick if quick else "无血清" if not g.s.items.has("凝血血清") else "","附赠动作，点击队员头像")
+		action_button(ui.actions,"背包与换装  I",g.bag,"行动中" if lock else "","",false,"inspect")
+		action_button(ui.actions,"排障 R" if m.jam else "装填 R",maneuver.bind(3),quick if quick else "弹匣已满" if not m.jam and m.ammo==g.s.KIT[m.gear[0]][4] else "","附赠动作",false,"reload")
+	if panel!=1: action_button(ui.actions,"血清 × %d"%g.s.items.get("凝血血清",0),g.target_heal,quick if quick else "无血清" if not g.s.items.has("凝血血清") else "","附赠动作，点击队员头像",false,"serum")
 	paint()
 	for id in g.enemies:
 		var status="眩晕" if id in stunned else "可攻击" if g.ammo_action and valid(pos(idx),g.points[id],spec()[1]) else ("过远" if pos(idx).distance_to(g.points[id])>spec()[1] else "遮挡") if g.ammo_action else ""
 		if slot()==0 and not magic() and jam: status="待装填"
-		g.tags[id].text=g.data.enemies[id][0]+"  "+str(g.enemies[id])+" HP  "+(status if not lock else "")
+		g.tags[id].text=g.data.enemies[id][0]+"  "+str(g.enemies[id])
+		g.tags[id].add_theme_color_override("font_color",Color("ffdbc0" if status=="可攻击" else "eba79c"))
 		g.tags[id].disabled=lock
 		g.tags[id].tooltip_text="护甲 %d    ·    %s"%[15 if id.begins_with("heavy") or id=="iron" else 12,status]
 
@@ -243,20 +212,17 @@ func switch_tab(p):
 func maneuver(k):
 	if not ready_for_input(): return
 	var m=unit()
-	if k<2:
-		if not g.ammo_action: return
-		g.ammo_action=false
-		if k==0: g.steps+=5
-		else: defended[idx]=true
-	else:
-		if not g.healing: return
-		if k==2: aim=true
-		else:
-			if not m.jam and m.ammo==g.s.KIT[m.gear[0]][4]: return
-			m.ammo=g.s.KIT[m.gear[0]][4]
-			m.jam=false
-			g.audio.cue("metal")
-		g.healing=false
+	var answer=g.rules.ask("maneuver %d %d %d %d %d %d %d %d %d"%[k,int(g.ammo_action),int(g.healing),g.steps,m.ammo,g.s.KIT[m.gear[0]][4],int(m.jam),int(idx in defended),int(aim)])
+	if answer=="-": return
+	var fields=answer.split(",")
+	g.ammo_action=fields[0]=="1"
+	g.healing=fields[1]=="1"
+	g.steps=int(fields[2])
+	m.ammo=int(fields[3])
+	m.jam=fields[4]=="1"
+	if fields[5]=="1": defended[idx]=true
+	aim=fields[6]=="1"
+	if k==3: g.audio.cue("metal")
 	g.treat=false
 	g.record(g.s.party[idx]+" · "+["疾行","防守架势","屏息瞄准","装填排障"][k])
 	g.refresh()
@@ -267,14 +233,13 @@ func choose(k):
 	mode=k
 	panel=0
 	if k==2 and unit().job==5:
-		var target=0
-		for i in g.team.size():
-			if float(g.s.hp[i])/g.s.member(i).cap<float(g.s.hp[target])/g.s.member(target).cap: target=i
-		if g.s.hp[target]>=g.s.member(target).cap: return g.record("全队生命已满。")
-		g.ammo_action=false
-		g.s.hp[target]=min(g.s.member(target).cap,g.s.hp[target]+15)
+		var result=g.rules.heal(g.s,-1)
+		var target=result[0]
+		if not result[2]: return g.record("全队生命已满。")
+		g.spend("skill")
+		g.s.hp[target]=result[1]
 		g.team[target].resting=false
-		pop(g.team[target],"+15","8affd4")
+		pop(g.team[target],"+"+str(result[2]),"8affd4")
 		burst(pos(target))
 		g.record("凝血祷仪治愈 "+g.s.party[target])
 		mode=0
@@ -323,17 +288,18 @@ func attack(id):
 		if dst!=null: await move(dst)
 	if not valid(pos(idx),q,spec()[1]): return g.record("距离不足或管道遮挡。")
 	g.busy=true
-	g.ammo_action=false
+	g.spend("skill" if skill else "attack")
 	g.treat=false
 	if gun: m.ammo-=1
-	var n=roll(20)
-	var mod=7+(2 if surprise and g.turn==1 else 0)+(3 if skill else 0)+(0 if spell else w[5])
-	if gun: mod+=g.s.KIT[m.gear[3]][5]+(3 if aim else 0)
-	var armor=15 if id.begins_with("heavy") or id=="iron" else 12
-	var hit=spell or n+mod>=armor
+	var result=g.rules.numbers("strike %d %d %d %d %d %d %d %d %d %d %d %d"%[int(skill),int(spell),int(gun),int(surprise and g.turn==1),w[5],g.s.KIT[m.gear[3]][5],int(aim),int(id.begins_with("heavy") or id=="iron"),w[2],w[3],preset(0),preset(1)])
+	var n=result[0]
+	var mod=result[1]
+	var armor=result[2]
+	var hit=result[3]!=0
+	consume(2 if hit else 1)
 	var desc=g.s.party[idx]+" · "+spec()[0]+"   d20(%d) + %d / AC %d"%[n,mod,armor]
 	g.refresh()
-	if gun and n==1:
+	if result[5]:
 		m.jam=true
 		g.record(desc+"  卡壳")
 		pop(g.team[idx],"卡壳")
@@ -347,14 +313,13 @@ func attack(id):
 			pop(g.actors[id],"未命中")
 			g.record(desc+"  未命中")
 		else:
-			var dmg=((roll(8)+5 if spell else roll(w[2])+w[3])+(5 if skill else 0))*(2 if n==20 else 1)
-			if gun and armor==15: dmg=max(2,dmg-5)
+			var dmg=result[4]
 			g.record(desc+("  暴击" if n==20 else "  命中"))
 			pop(g.actors[id],"−"+str(dmg))
 			g.hurt(id,dmg)
 			if skill and (g.s.party[idx]=="格雷戈" or idx==0 and g.s.flags.origin==0): m.wear=max(0,m.wear-12)
 			if spell:
-				g.story.tick_clock([6])
+				g.story.consequence("spell")
 				for k in g.enemies.keys():
 					if k!=id and g.points[k].distance_to(q)<2.5:
 						burst(g.points[k])
@@ -369,7 +334,7 @@ func attack(id):
 
 func explode():
 	if not ready_for_input() or kind!="boss" or not g.ammo_action or g.s.flags.has("exploded"): return
-	g.ammo_action=false
+	g.spend("explode")
 	g.s.flags.exploded=true
 	g.steam(g.actors.steam.position)
 	g.record("高压管线炸裂，热浪席卷桥头。")
@@ -392,8 +357,8 @@ func advance():
 	g.ammo_action=false
 	g.healing=false
 	g.steps=0
-	for j in range(idx+1,g.team.size()):
-		if g.s.hp[j]>0: return select(j)
+	var next=int(g.rules.ask("turn "+",".join(g.s.hp.map(func(n):return str(n)))+" "+str(idx)))
+	if next>=0: return select(next)
 	g.busy=true
 	phase=true
 	g.refresh()
@@ -412,22 +377,12 @@ func advance():
 		var close=id in ["thug","iron","hound"] or "打手" in g.data.enemies[id][0] or id.begins_with("dog") or id.begins_with("rust")
 		var r=1.5 if close else 8.
 		var current=g.points[id]
-		var options=reachable(current,4 if close else 3,occupied())
-		var dest=current
-		var victim=0
-		var score=INF
-		for p in options:
-			for i in g.team.size():
-				if g.s.hp[i]<=0: continue
-				var cost=options[p].size()*.2+p.distance_to(pos(i))*.05+g.s.hp[i]*.01
-				if not valid(p,pos(i),r): cost+=100+p.distance_to(pos(i))
-				if cost<score:
-					score=cost
-					dest=p
-					victim=i
+		var plan=g.rules.plan(g,current,close,occupied())
+		var victim=plan[0]
+		var dest=plan[1]
 		var a=g.actors[id]
 		g.grid.set_point_solid(current,false)
-		for p in options[dest]:
+		for p in plan[2]:
 			await create_tween().tween_property(a,"position",g.xyz(p),.13).finished
 		g.grid.set_point_solid(dest)
 		g.points[id]=dest
@@ -440,15 +395,13 @@ func advance():
 				target=g.actors[v]
 				near=dest.distance_to(g.points[v])
 				ally=v
-		var ac=g.s.ac(victim)+(3 if victim in defended else 0) if not ally else 13
-		for obj in cover:
-			if obj.distance_to(g.tile(target.position))<1.2:
-				ac+=2
-				break
-		var d=roll(20)
-		var hit=d+4>=ac
+		var defense=g.rules.numbers("defend %d %d %d %d %d %d"%[g.s.ac(victim) if not ally else 13,int(not ally and victim in defended),g.rules.key(g.tile(target.position)),int(id=="captain"),preset(0),preset(1)])
+		var ac=defense[0]
+		var d=defense[1]
+		var dmg=defense[2]
+		var hit=dmg>0
+		consume(2 if hit else 1)
 		await g.shoot(a,target,close,hit)
-		var dmg=roll(5)+(4 if id=="captain" else 1) if hit else 0
 		pop(target,"−"+str(dmg) if hit else "未命中","ff735d")
 		g.record(g.data.enemies[id][0]+" → "+(g.s.party[victim] if not ally else g.data.objects[ally][0])+"   d20(%d) +4 / AC %d   "%[d,ac]+("−"+str(dmg) if hit else "闪避"))
 		if ally:
@@ -470,6 +423,8 @@ func advance():
 		if g.s.hp[i]>0: return select(i)
 
 func victory():
+	snapshot=null
+	g.pitch=.862
 	phase=false
 	g.busy=false
 	g.treat=false
@@ -489,11 +444,14 @@ func victory():
 		match kind:
 			"workers":
 				g.s.flags.camp="fight"
+				g.s.flags["rivet.wounded"]=veterans.keys().filter(func(k):return veterans[k]<=0)
 				g.s.flags.outcome="老兵协助你击退回收队，赠予军用步枪。铁鸦收到了增援警报。"
 				g.record(g.s.flags.outcome,"剧情")
-				g.s.add("军用步枪")
-				g.story.tick_clock([2])
-			"rust": g.s.flags.camp="rust"
+				g.s.add("军用步枪",1)
+				g.story.consequence("alarm")
+			"rust":
+				g.s.flags.camp="rust"
+				g.s.flags.outcome="最后一只铁臂也停了。工棚里再没有人应声。"
 			"clinic": g.s.flags.clinic="protect"
 			"boss":
 				g.s.flags.boss=true
@@ -501,6 +459,7 @@ func victory():
 		g.battle=false
 		g.healing=true
 		g.refresh()
+		g.story_event("won."+kind)
 	elif east:
 		g.s.flags.patrol=true
 		g.battle=false
@@ -509,12 +468,14 @@ func victory():
 	else: g.open_gate("battle")
 
 func defeat():
+	g.pitch=.862
 	g.busy=false
 	phase=false
 	g.battle=false
 	g.healing=true
 	idx=0
 	erase_layer()
-	for key in snapshot: g.s.set(key,snapshot[key])
+	g.s.Restore(snapshot)
+	snapshot=null
 	g.build()
 	g.record("小队倒下，回到交战前。")

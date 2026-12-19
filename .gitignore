@@ -12,3 +12,8 @@ smoke.tmp
 *.local
 node_modules/
 dist/
+Logic/Rules.exe
+Logic/bin/
+Logic/obj/
+*.save.bak
+*.save.writing

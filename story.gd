@@ -26,12 +26,12 @@ func title(o=0,j=-1):
 	var row=u.row(u.sheet)
 	for k in s.ALLOWED[o]:
 		u.button(row,("◆ " if k==j else "")+s.JOBS[k],title.bind(o,k))
-	u.label(u.sheet,"战技  "+s.SKILLS[j]+"     /     "+s.HANDS[j]+"     /     生命 %d     护甲 %d"%[[36,28,30,24,38,28,24,30][j],[15,14,14,12,17,13,12,14][j]],18,u.JADE)
+	u.label(u.sheet,"战技  "+s.SKILLS[j]+"     /     "+g.rules.ask("recruit 主角 %d 铆钉手枪"%j).split(" ")[3]+"     /     生命 %d     护甲 %d"%[g.rules.stats(j)[0],g.rules.stats(j)[1]],18,u.JADE)
 	u.option("进入充气站",start.bind(o,j))
-	u.option("继续上次冒险",resume).disabled=not FileAccess.file_exists(s.save_path)
+	u.option("继续上次冒险",resume).disabled=not (FileAccess.file_exists(s.save_path) or FileAccess.file_exists(s.save_path+".bak"))
 
 func start(o,j):
-	g.s=g.State.new()
+	g.s=g.rules.runtime.NewState()
 	s.setup()
 	f.origin=o
 	f.job=j
@@ -49,13 +49,20 @@ func resume():
 	g.load_game()
 	g.close()
 
-func tick_clock(ids):
-	for i in ids: f.clock[i]+=1
+func consequence(choice):
+	var result=g.rules.numbers("plot %s %d"%[choice,int(s.items.has("捐款回执"))])
+	f.rep[1]+=result[0]
+	f.rep[2]+=result[1]
+	if result[2]: s.add("凝血血清",result[2])
+	if result[3]: s.items.erase("克朗")
+	if result[4]: f.debt=true
+	for i in result.slice(5): f.clock[i]+=1
 
 func check(name,bonus,dc):
-	var roll=randi_range(1,20)
+	var result=g.rules.numbers("check %d %d"%[bonus,dc])
+	var roll=result[0]
 	g.record("%s   d20(%d) + %d 对抗 %d   %s"%[name,roll,bonus,dc,"成功" if roll+bonus>=dc else "失败"],"检定")
-	return roll+bonus>=dc
+	return result[1]==1
 
 func populate():
 	var d=g.data
@@ -66,11 +73,9 @@ func populate():
 	if s.area=="clinic" and f.has("clinic"): return
 	if s.area=="dock":
 		if f.has("boss"): return
-		if f.get("post")=="redirect": d.squad.erase("dog2")
-		if f.get("clinic")=="shortcut": d.squad.erase("heavy2")
-		if f.get("camp")!="fight" or f.get("post") in ["redirect","boom"]:
-			d.squad.erase("rein1")
-			d.squad.erase("rein2")
+		var ids=g.rules.ask("guards %s %s %s"%[f.get("post","-"),f.get("clinic","-"),f.get("camp","-")]).split(",")
+		for k in d.squad.keys():
+			if k not in ids: d.squad.erase(k)
 	d.enemies=d.squad.duplicate()
 	for id in d.squad:
 		g.put(id,d.squad[id])
@@ -83,7 +88,7 @@ func interact(id):
 			u.option("谁签的命令？",reveal)
 		"vent":
 			if f.has("gate"): return g.record("街门已经畅通。")
-			if not g.hidden_team(): return g.record("先按 S 潜行，避开红色视野。")
+			if not g.hidden_team(): return g.record("先按 H 潜行，避开红色视野。")
 			await depart("vent","你们钻进排风管。回收队搜遍空屋，转向下一条街。")
 			return
 		"bypass":
@@ -145,7 +150,7 @@ func reveal():
 
 func post(choice):
 	f.post=choice
-	tick_clock({"proof":[],"redirect":[7,7],"boom":[2,3]}[choice])
+	consequence(choice)
 	if choice=="boom": g.steam(g.actors.post.position)
 	g.record({"proof":"保留了无人签署的铁证。","redirect":"追兵转向黑街，巷子里传来惨叫。","boom":"地下邮管殉爆，增援指令中断。"}[choice])
 	g.close()
@@ -173,9 +178,8 @@ func camp(choice):
 	if choice=="cut":
 		if not f.has("bypass") and not g.hidden_team() and not check("机械手艺",9 if "奥托" in s.party else 3,12): return encounter("workers")
 		f.pipe=true
-		tick_clock([3])
 		g.steam(g.actors.pipe.position)
-	else: tick_clock([1,7])
+	consequence(choice)
 	f.camp=choice
 	f.outcome="母管已泄压。三名老兵失去了铁臂动力，活着被押往西门。" if choice=="cut" else "枪声过后，回收队离开了。倒地的老兵，铁指又动了一下。"
 	await depart(choice,f.outcome)
@@ -183,23 +187,17 @@ func camp(choice):
 func clinic(choice):
 	var msg="执事核对了回执，收起拆卸锯。"
 	if choice=="protect":
-		f.rep[1]+=1
-		s.add("凝血血清",2)
-		tick_clock([4])
+		consequence(choice)
 		if not check("威吓",9 if f.job==0 or f.origin==1 else 4,13):
 			g.record("威吓失败。修女递来两支血清，护卫拔枪。")
 			return encounter("clinic")
 		msg="执事退后一步，修女递来两支血清。"
 	elif choice=="shortcut":
-		tick_clock([7])
-		f.rep[1]-=3
-		f.rep[2]-=1
+		consequence(choice)
 		msg="执事交出钥匙，带走了义肢。格雷戈转过身。"
 	else:
-		tick_clock([0])
 		if choice=="fake" and not check("伪造孔位",8,16): choice="pay"
-		if choice=="pay" and not s.items.has("捐款回执"): s.items.erase("克朗")
-		f.debt=true
+		consequence(choice)
 	f.clinic=choice
 	await depart(choice,msg)
 

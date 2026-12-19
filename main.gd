@@ -1,10 +1,9 @@
 extends Node3D
-const State=preload("res://state.gd")
 const Art=preload("res://foundry.gd")
 const Hud=preload("res://hud.gd")
 const RECRUITS={"otto":"奥托","greg":"格雷戈","finn":"小芬恩"}
 const GUNS={"铆钉手枪":[7,9],"双管霰弹枪":[4,16],"长管步枪":[10,12]}
-var s=State.new()
+var s
 var art
 var ui=Hud.new()
 var camera=Camera3D.new()
@@ -37,6 +36,8 @@ var busy=false
 var stealth=false
 var focus=Vector3.ZERO
 var yaw=.56
+const BATTLE_PITCH=1.12
+const OVERHEAD_PITCH=1.39
 var pitch=.862
 var follow=true
 var marker
@@ -48,7 +49,19 @@ var healing=true
 var turn=1
 var test_mode=false
 
+var stage
+var rules=preload("res://logic.gd").new()
+
+func _exit_tree():
+	rules.stop()
+
 func _ready():
+	if not rules.launch():
+		if DisplayServer.get_name()!="headless": OS.alert("请使用 Godot .NET 版，并运行 build.bat 查看编译信息。","C# 逻辑模块启动失败")
+		get_tree().quit(1)
+		return
+	s=rules.runtime.NewState()
+	print("Native C# runtime ready")
 	test_mode="--smoke" in OS.get_cmdline_user_args()
 	var world=WorldEnvironment.new()
 	world.environment=Environment.new()
@@ -76,23 +89,39 @@ func _ready():
 	story.g=self
 	add_child(menu)
 	add_child(story)
-	practice="--arena" in OS.get_cmdline_user_args() or "--battle" in OS.get_cmdline_user_args() or "--squad" in OS.get_cmdline_user_args()
+	practice="--layout" in OS.get_cmdline_user_args() or "--arena" in OS.get_cmdline_user_args() or "--battle" in OS.get_cmdline_user_args() or "--squad" in OS.get_cmdline_user_args()
 	add_child(tactics)
 	tactics.g=self
 	add_child(audio)
 	add_child(ui)
 	build()
+	if "--large" in OS.get_cmdline_user_args(): ui.toggle_scale()
+	if "--barracks" in OS.get_cmdline_user_args():
+		s.save_path="res://barracks.save"
+		s.flags.gate="vent"
+		for id in RECRUITS: recruit(id)
+		change_area("tent")
+		record("支线试玩。与任意一位老兵交谈，选择联手反击。此处独立存档。","剧情")
+		if "--capture" in OS.get_cmdline_user_args():
+			await shot("camp")
+			get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().is_empty() or "--title" in OS.get_cmdline_user_args(): story.title()
-	for k in ["title","bag","dock"]:
+	for k in ["title","bag","dock","loot"]:
 		if "--"+k in OS.get_cmdline_user_args():
-			if k=="bag": menu.bag(0,-1,"短管气步枪")
+			if k=="bag": menu.bag(0,0,"短管气步枪")
+			if k=="loot": menu.loot("box")
 			if k=="dock": change_area("dock")
 			await get_tree().create_timer(.6).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("res://"+k+".png")
 			get_tree().quit()
+	if "--longsave" in OS.get_cmdline_user_args(): longsave_test.call_deferred()
+	if "--night" in OS.get_cmdline_user_args(): night_test.call_deferred()
+	if "--controls" in OS.get_cmdline_user_args(): controls_test.call_deferred()
 	if "--checks" in OS.get_cmdline_user_args(): extra_checks.call_deferred()
 	if "--stable" in OS.get_cmdline_user_args(): stability_check.call_deferred()
+	if "--layout" in OS.get_cmdline_user_args(): board_checks.call_deferred()
 	if "--campaign" in OS.get_cmdline_user_args(): campaign_test.call_deferred()
 	if test_mode: smoke_test.call_deferred()
 	if "--squad" in OS.get_cmdline_user_args(): squad_test.call_deferred()
@@ -114,7 +143,7 @@ func _ready():
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://party.png")
 		get_tree().quit()
-	if "--battle" in OS.get_cmdline_user_args() or "--arena" in OS.get_cmdline_user_args():
+	if "--battle" in OS.get_cmdline_user_args() or "--arena" in OS.get_cmdline_user_args() or "--layout" in OS.get_cmdline_user_args():
 		s.save_path="res://training.save"
 		for k in RECRUITS: recruit(k)
 		for id in enemies: remove_actor(id)
@@ -126,8 +155,9 @@ func _ready():
 		focus=Vector3(24,0,6)
 		follow=false
 		camera.size=11.
-		if "--arena" in OS.get_cmdline_user_args(): return
+		if "--arena" in OS.get_cmdline_user_args() or "--layout" in OS.get_cmdline_user_args(): return
 		await get_tree().create_timer(.7).timeout
+		tactics.hover(Vector2i(23,4))
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://battle.png")
 		get_tree().quit()
@@ -145,7 +175,7 @@ func tile(p):
 
 func build():
 	s.setup()
-	ui.history.text="\n".join(s.history)
+	ui.load_history()
 	ui.latest()
 	lead=0
 	solo=false
@@ -166,12 +196,13 @@ func build():
 	enemies.clear()
 	route=[]
 	goal=""
-	data=JSON.parse_string(FileAccess.get_file_as_string("res://data/"+s.area+".json"))
+	data=rules.runtime.LoadMap(s.area)
 	grid=AStarGrid2D.new()
 	grid.region=Rect2i(1,1,int(data.width)-1,int(data.height)-1)
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	for r in data.blocks: grid.fill_solid_region(Rect2i(r[0],r[1],r[2],r[3]))
+	rules.board(self)
 	art.build(data,s.area)
 	if art.drawbridge and s.flags.has("ending"): art.drawbridge.rotation.z=0
 	if art.gate: art.gate.visible=not s.flags.has("gate")
@@ -182,7 +213,9 @@ func build():
 			put(id,data.enemies[id])
 	for id in data.objects:
 		if id=="arthur" and s.flags.has("death") or id in story.VETS and s.flags.get("camp") in ["cut","rust","leave"]: continue
-		if RECRUITS.get(id,"") not in s.party: put(id,data.objects[id])
+		if RECRUITS.get(id,"") not in s.party:
+			put(id,data.objects[id])
+			if id in s.flags.get("rivet.wounded",[]): actors[id].resting=true
 	if s.area=="street":
 		data.enemies.merge(data.patrol)
 		if practice and not s.flags.has("patrol") and not s.flags.has("post"):
@@ -200,10 +233,29 @@ func build():
 	update_camera()
 	refresh()
 
+func spawn_point(i):
+	if i==0: return xyz(s.pos)
+	var pick=s.pos
+	var best=INF
+	var offsets=[Vector2i.ZERO,Vector2i(-1,1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(0,2)]
+	for dx in range(-3,4):
+		for dz in range(-3,4):
+			var p=s.pos+Vector2i(dx,dz)
+			if not grid.is_in_boundsv(p) or grid.is_point_solid(p) or p in points.values(): continue
+			var score=p.distance_to(s.pos+offsets[i%offsets.size()])+.2*p.distance_to(s.pos)
+			for r in data.get("no_spawn",[]):
+				if Rect2i(r[0],r[1],r[2],r[3]).has_point(p): score+=100
+			for ally in team:
+				if tile(ally.position).distance_to(p)<1.4: score+=20
+			if score<best and not grid.get_id_path(s.pos,p).is_empty():
+				pick=p
+				best=score
+	return xyz(pick)
+
 func add_member(i):
-	var a=art.person(xyz(s.pos)+Vector3(-i*.58,0,i*.42),RECRUITS.find_key(s.party[i]) if i>0 else "主角")
+	var a=art.person(spawn_point(i),RECRUITS.find_key(s.party[i]) if i>0 else "主角")
 	team.append(a)
-	art.ring(a,1.03,Art.MINT if i==0 else Art.GOLD)
+	a.base_ring=art.ring(a,1.03,Art.MINT if i==0 else Art.GOLD)
 
 func put(id,entry):
 	var p=Vector2i(entry[1],entry[2])
@@ -213,7 +265,12 @@ func put(id,entry):
 	if human:
 		actors[id]=art.person(xyz(p),id)
 		if id=="veteran" and s.flags.has("pipe"): actors[id].resting=true
-		art.ring(actors[id],1.06,"ff583b" if hostile else Art.GOLD)
+		actors[id].base_ring=art.ring(actors[id],1.06,"ff583b" if hostile else Art.GOLD)
+		grid.set_point_solid(p)
+	elif id=="memorial":
+		actors[id]=load("res://Runtime/Memorial.cs").new()
+		art.add_child(actors[id])
+		actors[id].position=xyz(p)
 		grid.set_point_solid(p)
 	else: actors[id]=art.prop(id,xyz(p))
 	tags[id]=ui.tag(entry[0],"ffa18d" if hostile else Hud.GOLD,order.bind(id))
@@ -234,37 +291,47 @@ func record(msg,kind=""):
 
 func refresh():
 	ui.title.text=data.title
-	ui.task.text="调查高压总阀" if not s.flags.has("gate") else "寻找队友   /   调查街东邮管" if not s.flags.has("post") else "前往煤码头" if not s.flags.has("boss") else "转动吊桥绞盘"
+	ui.task.text=rules.runtime.Objective("street",s.flags,s.party)
 	if s.area=="dock": ui.task.text="转动吊桥绞盘" if s.flags.has("boss") else "靠近吊桥关卡"
-	if s.area=="tent": ui.task.text="调查共振母管" if not s.flags.has("camp") else "搜查工具箱后返回街道"
-	if s.area=="clinic": ui.task.text="调查遗体的债务" if not s.flags.has("clinic") else "搜查药柜后返回街道"
+	if s.area not in ["street","dock"]:
+		ui.task.text=rules.runtime.Objective(s.area,s.flags,s.party)
+		if ui.task.text=="": ui.task.text="搜索物资，返回铆钉街"
+	if actors.has("memorial"):
+		var named=s.flags.get("rivet.name")=="returned"
+		actors.memorial.MarkNamed(named)
+		tags.memorial.text="埃利斯的灵位" if named else "矿工灵位 · 四十七号"
 	if s.flags.has("ending"): ui.task.text="零号死账   /   账目平讫"
+	ui.finish.visible=battle
+	ui.resources.visible=battle and not treat
+	ui.combat.visible=not battle or treat
 	menu.party()
 	ui.clear(ui.actions)
 	ui.combat.text="左键移动与交互    ·    滚轮缩放    Q / E 旋转    右拖平移    C 跟随    Tab 显示标记    Esc 关闭"
 	if not battle:
 		if s.area=="street" and not s.flags.has("gate"): ui.button(ui.actions,"破门迎战",rush_gate)
-		ui.button(ui.actions,"解除潜行" if stealth else "潜行  S",sneak)
+		ui.button(ui.actions,"解除潜行" if stealth else "潜行  H",sneak)
 		ui.button(ui.actions,"行囊  I",bag)
-		ui.button(ui.actions,"存档",save_game)
-		ui.button(ui.actions,"读档",load_game)
 		ui.button(ui.actions,"血清 × "+str(s.items.get("凝血血清",0)),target_heal,not s.items.has("凝血血清"))
 	menu.tools()
 	if paused: ui.combat.text="已暂停    /    空格继续"
 	update_vision()
 
 	for id in tags:
-		if id in enemies: tags[id].text=data.enemies[id][0]+"  "+str(enemies[id])+" HP"
+		if id in enemies:
+			tags[id].text=data.enemies[id][0]+"  "+str(enemies[id])
+			ui.enemy_health(tags[id],enemies[id])
 		if id in s.boxes and s.flags.has("opened_"+id):
 			var label=tags[id].text.split(" · 空")[0].split(" · 剩余")[0]
 			tags[id].text=label+(" · 空" if s.boxes[id].is_empty() else " · 剩余 %d 项"%s.boxes[id].size())
 		if id=="valve" and s.flags.has("gate"): tags[id].text="已泄压 · 街门开启" if s.flags.gate=="vent" else "街门已开"
 		if id=="pipe" and s.flags.has("pipe"): tags[id].text="母管已泄压"
 	if battle: tactics.draw_ui()
-	for a in team: a.sprite.no_depth_test=battle
+	for a in team: a.set_board(battle)
 	for id in ["tent","clinic"]:
 		if id in actors: actors[id].visible=not battle
-	for id in enemies: actors[id].sprite.no_depth_test=battle
+	for id in actors:
+		var actor=actors[id]
+		if actor is Art.Crew: actor.set_board(battle)
 	for member in team: member.crouch=stealth
 	for i in team.size(): team[i].equip(s.member(i).gear[0])
 	if treat: ui.combat.text="点击右侧队员头像注射血清   ·   Esc 取消"
@@ -274,14 +341,35 @@ func toggle_sound():
 	audio.muted=not audio.muted
 	refresh()
 
+func toggle_view():
+	if not battle or busy: return
+	pitch=BATTLE_PITCH if pitch==OVERHEAD_PITCH else OVERHEAD_PITCH
+	update_camera()
+	tactics.hover(Vector2i(-1,-1))
+	refresh()
+
 func update_camera():
-	camera.position=focus+Vector3(sin(yaw)*18,18*tan(pitch),cos(yaw)*18)
-	camera.look_at(focus)
+	var pivot=focus
+	if battle: pivot+=Vector3(sin(yaw),0,cos(yaw))*camera.size*.064/sin(pitch)
+	camera.position=pivot+Vector3(sin(yaw)*18,18*tan(pitch),cos(yaw)*18)
+	camera.look_at(pivot)
+
+func pan_camera(direction,dt):
+	var right=Vector3(cos(yaw),0,-sin(yaw))
+	var down=Vector3(sin(yaw),0,cos(yaw))
+	var axis=direction.normalized()
+	follow=false
+	focus+=(right*axis.x+down*axis.y/sin(pitch))*camera.size*dt*.78
+	focus.x=clamp(focus.x,0,data.width)
+	focus.z=clamp(focus.z,0,data.height)
 
 func _process(dt):
 	if not art: return
 	ui.minimap.queue_redraw()
 	if stealth and not battle and not busy: show_intel()
+	if not ui.modal.visible and not busy and not creating and get_window().has_focus():
+		var keys=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+		if keys!=Vector2.ZERO: pan_camera(keys,dt)
 	if not ui.modal.visible and not busy and not paused:
 		yaw+=(int(Input.is_key_pressed(KEY_E))-int(Input.is_key_pressed(KEY_Q)))*dt*1.6
 		if not route.is_empty(): walk(dt)
@@ -296,13 +384,24 @@ func _process(dt):
 		elif focus.distance_to(target)>camera.size*.215:
 			focus=focus.move_toward(target,min(dt*5.4,focus.distance_to(target)-camera.size*.215))
 	update_camera()
+	var people=team.duplicate()
+	for a in actors.values():
+		if a is Art.Crew and a.visible: people.append(a)
+	var unit_px=get_viewport().get_visible_rect().size.y/camera.size
+	tactics.canvas.space_units(self,people,unit_px)
 	for tank in art.boilers:
 		var hide_top=false
 		if battle:
 			for actor in team+enemies.keys().map(func(k): return actors[k]):
 				var gap=camera.unproject_position(actor.position)-camera.unproject_position(tank.position)
-				var scale_unit=get_viewport().get_visible_rect().size.y/camera.size
+				var scale_unit=unit_px
 				if abs(gap.x)<1.15*scale_unit and gap.y<0 and gap.y> -2.55*scale_unit:
+					hide_top=true
+					break
+		if battle and not hide_top:
+			for step in tactics.canvas.previous:
+				var delta=camera.unproject_position(xyz(step))-camera.unproject_position(tank.position)
+				if abs(delta.x)<unit_px and delta.y<0 and delta.y> -2.5*unit_px:
 					hide_top=true
 					break
 		tank.scale.y=.17 if hide_top else 1.
@@ -312,13 +411,18 @@ func _process(dt):
 		var b=tags[id]
 		var p=actors[id].position
 		b.visible=(id in enemies or id=="steam" and not s.flags.has("exploded")) if battle else not busy and (Input.is_key_pressed(KEY_TAB) or p.distance_to(team[lead].position)<8 or id in enemies or id in ["exit","tent","clinic","post","dock","winch"])
-		var height=2.94*actors[id].scale.y if actors[id] is Art.Crew else 1.95
+		var height=(actors[id].screen_height()/cos(pitch)) if actors[id] is Art.Crew else 1.95
 		if id.begins_with("dead"): height=.68
-		if id in ["post","clinic","tent","exit"]: height=2.84
+		if id in ["post","clinic","tent","exit","memorial"]: height=2.84
 		if id in s.boxes and not id.begins_with("dead"): height=1.23
 		b.position=camera.unproject_position(p+Vector3.UP*height)-Vector2(b.size.x*.5,b.size.y+6.)
 
+	tactics.canvas.place_labels(self,people,unit_px)
+
 func _unhandled_input(e):
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F2:
+		ui.toggle_scale()
+		return
 	if busy:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]: story.skipped=true
 		return
@@ -329,7 +433,7 @@ func _unhandled_input(e):
 		elif not ui.modal.visible:
 			match e.keycode:
 				KEY_I: bag()
-				KEY_A: if not battle: toggle_group()
+				KEY_G: if not battle: toggle_group()
 				KEY_F: if not battle: formation()
 				KEY_R:
 					if battle: tactics.maneuver(3)
@@ -339,7 +443,8 @@ func _unhandled_input(e):
 				KEY_6: if battle: tactics.choose(1)
 				KEY_7,KEY_8,KEY_9: if battle: tactics.maneuver(e.keycode-KEY_7)
 				KEY_J: journal()
-				KEY_S: if not battle: sneak()
+				KEY_H: if not battle: sneak()
+				KEY_V: toggle_view()
 				KEY_C:
 					fixed_camera=false
 					follow=true
@@ -351,7 +456,7 @@ func _unhandled_input(e):
 				KEY_1,KEY_2,KEY_3: if battle: tactics.choose(e.keycode-KEY_1)
 	if ui.modal.visible: return
 	if battle and e is InputEventMouseMotion:
-		var ground=Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(e.position),camera.project_ray_normal(e.position))
+		var ground=Plane(Vector3.UP,tactics.canvas.SURFACE_Y if battle else 0.).intersects_ray(camera.project_ray_origin(e.position),camera.project_ray_normal(e.position))
 		if ground!=null: tactics.hover(tile(ground))
 	if e is InputEventMouseMotion and e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
 		follow=false
@@ -361,19 +466,22 @@ func _unhandled_input(e):
 		focus.z=clamp(focus.z,0,data.height)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_WHEEL_UP: camera.size=max(4.5,camera.size-1)
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: camera.size=min(24,camera.size+1)
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: camera.size=min(16 if battle else 24,camera.size+1)
 		if e.button_index==MOUSE_BUTTON_LEFT:
-			var pt=Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(e.position),camera.project_ray_normal(e.position))
+			var pt=Plane(Vector3.UP,tactics.canvas.SURFACE_Y if battle else 0.).intersects_ray(camera.project_ray_origin(e.position),camera.project_ray_normal(e.position))
 			if pt==null: return
+			if battle:
+				var selected=tactics.canvas.target_at(self,e.position,tile(pt))
+				if selected!="": order(selected)
+				else: tactics.move(tile(pt))
+				return
 			for id in actors:
-				if battle and id not in enemies and id!="steam": continue
+				if not actors[id].visible: continue
 				if pt.distance_to(actors[id].position)<.65 or e.position.distance_to(camera.unproject_position(actors[id].position+Vector3.UP))<24:
 					order(id)
 					return
-			if battle: tactics.move(tile(pt))
-			else:
-				rush=false
-				move(tile(pt))
+			rush=false
+			move(tile(pt))
 
 func rush_gate():
 	if not busy and not battle and not s.flags.has("gate"):
@@ -404,7 +512,11 @@ func move(p,id=""):
 	var start=tile(team[lead].position)
 	var best=[]
 	var distance=INF
-	for offset in ([Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN] if id!="" else [Vector2i.ZERO]):
+	var offsets=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN] if id!="" else [Vector2i.ZERO]
+	if id in data.get("approach",{}):
+		var at=data.approach[id]
+		offsets=[Vector2i(int(at[0]),int(at[1]))-p]
+	for offset in offsets:
 		var dest=p+offset
 		if not grid.is_in_boundsv(dest) or grid.is_point_solid(dest): continue
 		var path=grid.get_id_path(start,dest)
@@ -470,27 +582,32 @@ func back():
 
 func help_page():
 	if busy: return
-	ui.show_page("雾港生存手册","左键点击地面行走，点金色名牌接近并交互。右键拖动画面，C 回到队伍。按住 Tab 显示远处目标。\n\n先搜铁柜，按 I 装备武器。找奥托后开阀，或按 S 潜行免检定。街门以东有两处室内场景，沿铁轨向东找到邮管。\n\n交战时先选落脚点，再点击红色名牌攻击。每轮一次行动、一次附赠。R 装填，7 疾行，8 防守，9 瞄准。血清点右侧头像，I 可换装。按 1 射击、2 近战、3 战技，空格交给下一人。青点可移动，红圈内敌人可攻击。战前记得存档。")
+	ui.show_page("雾港生存手册","左键点击地面行走，点金色名牌接近并交互。WASD 平移，Q / E 旋转，C 回到队伍。G 切换全队。F2 切换大号界面。按住 Tab 显示远处目标。\n\n先搜铁柜，按 I 装备武器。找奥托后开阀，或按 H 潜行免检定。街门以东有两处室内场景，沿铁轨向东找到邮管。\n\n交战时先选落脚点，再点击红色名牌攻击。每轮一次行动、一次附赠。R 装填，7 疾行，8 防守，9 瞄准。血清点右侧头像，I 可换装。按 1 射击、2 近战、3 战技，空格交给下一人。青格可移动，亮红格内敌人可攻击。V 切换俯视。战前记得存档。")
 	back()
 
 func journal(): menu.journal()
 
 func save_game():
 	if busy or battle or not route.is_empty(): return record("请在探索时停下再存档。")
-	record("进度已保存。" if s.write() else "存档失败。")
+	record("进度已保存。" if s.write(s.save_path) else "存档失败。")
 
 func load_game():
 	if busy or battle: return
-	if not s.read_save(): return record("没有可读取的 Godot 存档。")
+	if not s.read_save(s.save_path): return record("没有可读取的 Godot 存档。")
 	stealth=false
 	build()
-	record("回到存档地点。")
+	record("主存档异常，已恢复上一次备份。" if s.recovered else "回到存档地点。")
 
 func sneak():
 	if busy or battle: return
 	stealth=not stealth
 	record("潜行中  ·  避开视线可无声开阀。" if stealth else "恢复正常行走。","探索")
 	refresh()
+
+func spend(command):
+	match rules.costs[command]:
+		"Action": ammo_action=false
+		"Bonus": healing=false
 
 func target_heal():
 	if busy or not s.items.has("凝血血清") or battle and not healing: return
@@ -500,12 +617,13 @@ func target_heal():
 func heal(i):
 	var cap=s.member(i).cap
 	if busy or not healing or not s.items.has("凝血血清") or s.hp[i]>=cap: return
-	s.hp[i]=min(cap,s.hp[i]+15)
+	var result=rules.heal(s,i)
+	s.hp[i]=result[1]
 	team[i].resting=false
 	s.add("凝血血清",-1)
 	treat=false
-	healing=not battle
-	tactics.pop(team[i],"+15","9dffc5")
+	if battle: spend("serum")
+	tactics.pop(team[i],"+"+str(result[2]),"9dffc5")
 	record(s.party[i]+" 注射血清，生命恢复至 "+str(s.hp[i]),"物品")
 	refresh()
 
@@ -516,15 +634,16 @@ func loot(id): menu.loot(id)
 func take_all(id):
 	for item in s.boxes[id].keys():
 		record("收入行囊  ·  "+item+" × "+str(s.boxes[id][item]),"物品")
-		while item in s.boxes[id]: s.transfer(id,item,true)
+		rules.transfer(s,id,item,true,s.boxes[id][item])
 	loot(id)
 
 func interact(id):
+	if story_event("talk."+id): return
 	if id in s.boxes: return loot(id)
 	if id in RECRUITS:
 		ui.show_page(tags[id].text,{"otto":"“门外埋伏了两个人。让我看看总阀，兴许能省两颗子弹。”","greg":"“听见那阵铁指敲墙的声音了吗？营地又有人失控了。”","finn":"“邮管里一直在吐同一张纸条，上头有你的名字。”"}[id])
 		ui.option("一起走。",recruit.bind(id))
-	elif id in ["tent","clinic","exit","dock"]:
+	elif id in rules.runtime.Doors(s.area):
 		change_area(id)
 		return
 	elif id=="valve":
@@ -537,13 +656,22 @@ func interact(id):
 		return
 	back()
 
+func story_event(trigger):
+	var key=rules.runtime.FindScene(s.area,trigger,s.flags,s.party)
+	if key.is_empty(): return false
+	if is_instance_valid(stage) and stage.Playing(): return false
+	ui.modal.hide()
+	stage=load("res://Runtime/StoryStage.cs").new()
+	add_child(stage)
+	stage.Begin(self,rules.runtime,key)
+	return true
+
 func change_area(id):
-	if id=="exit":
-		s.pos={"clinic":Vector2i(25,3),"tent":Vector2i(27,10),"dock":Vector2i(30,8)}[s.area]
-		s.area="street"
-	else:
-		s.area=id
-		s.pos=Vector2i(2 if id=="dock" else 3,7)
+	if busy: return
+	var door=rules.runtime.Destination(s.area,id)
+	if door.is_empty(): return
+	s.pos=door.pos
+	s.area=door.area
 	build()
 	record("抵达 "+data.title,"探索")
 
@@ -570,7 +698,7 @@ func steam(p):
 
 func release():
 	if not hidden_team():
-		var roll=randi_range(1,20)
+		var roll=int(rules.ask("roll 20"))
 		var mod=10 if "奥托" in s.party or s.flags.job==2 else 3
 		record("机械手艺  ·  %d + %d 对抗 12"%[roll,mod],"检定")
 		if roll+mod<12:
@@ -605,7 +733,7 @@ func release():
 func open_gate(method):
 	art.gate.hide()
 	s.flags.gate=method
-	if method=="vent": story.tick_clock([3])
+	if method=="vent": story.consequence("vent")
 	grid.set_point_solid(Vector2i(10,7),false)
 	battle=false
 	busy=false
@@ -625,7 +753,7 @@ func shoot(a,b,melee=false,hit=true):
 	if melee or a.role=="thug":
 		a.aim=1.
 		var origin=a.position
-		var swing=art.group(origin+Vector3.UP*.9)
+		var swing=art.group(origin+Vector3.UP*.65)
 		swing.rotation.y=a.heading
 		var head=art.group(Vector3(0,0,.73),swing)
 		art.part(head,Vector3.ZERO,Vector3(.11,.16,.78),"ffb052","box",true)
@@ -646,8 +774,8 @@ func shoot(a,b,melee=false,hit=true):
 		return
 	await create_tween().tween_property(a,"aim",1.,.18).finished
 	await get_tree().process_frame
-	var start=a.position+Vector3.UP*1.19+diff.normalized()*.63
-	var end=b.position+Vector3.UP*1.1+(Vector3.ZERO if hit else Vector3.UP*1.7)
+	var start=a.position+Vector3.UP*.92*a.scale.y+diff.normalized()*.63
+	var end=b.position+Vector3.UP*.88*b.scale.y+(Vector3.ZERO if hit else Vector3.UP*1.7)
 	audio.cue("blast" if a.gun=="双管霰弹枪" else "shot",-6.,.85 if a.gun=="长管步枪" else 1.)
 	a.kick=1.
 	var ray=art.part(art,(start+end)*.5,Vector3(.064,.064,start.distance_to(end)),Art.GOLD,"box",true)
@@ -701,7 +829,7 @@ func smoke_test():
 	assert(grid.get_id_path(s.pos,Vector2i(21,4)).is_empty())
 	recruit("otto")
 	sneak()
-	assert(team[0].gun==s.gun and team[1].crouch and "HP" in tags.thug.text)
+	assert(team[0].gun==s.gun and team[1].crouch and tags.thug.get_node("Life").value==18)
 	await get_tree().create_timer(.26).timeout
 	assert(team[0].crouched>.8)
 	await release()
@@ -718,12 +846,12 @@ func smoke_test():
 			await story.camp("cut")
 		close()
 		change_area("exit")
-	assert(s.write())
-	s=State.new()
+	assert(s.write(s.save_path))
+	s=rules.runtime.NewState()
 	s.save_path="res://smoke.tmp"
-	assert(s.read_save() and s.flags.debt and s.flags.pipe)
+	assert(s.read_save(s.save_path) and s.flags.debt and s.flags.pipe)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://smoke.tmp"))
-	s=State.new()
+	s=rules.runtime.NewState()
 	build()
 	order("valve")
 	while not route.is_empty(): walk(.4)
@@ -824,21 +952,13 @@ func update_vision():
 	ui.clear(eyes)
 	zones.clear()
 	if not stealth or battle: return
+	var guards=[]
 	for id in points:
-		if id not in enemies and not id in data.get("squad",{}) and not (practice and id in data.get("patrol",{})): continue
-		var origin=points[id]
-		for x in range(0,7):
-			for y in range(-5,6):
-				var p=origin+Vector2i(-x,y)
-				if abs(y)>x*.85+.35 or origin.distance_to(p)>6 or not grid.is_in_boundsv(p): continue
-				var ok=true
-				for n in range(1,24):
-					var q=Vector2i(Vector2(origin).lerp(Vector2(p),n/24.).round())
-					if q!=origin and grid.is_point_solid(q): ok=false
-				if not ok or zones.has(p): continue
-				zones[p]=true
-				var mark=art.part(eyes,xyz(p)+Vector3.UP*.09,Vector3(.91,.016,.91),"b63b32","box",true)
-				mark.transparency=.57
+		if id in enemies or id in data.get("squad",{}) or (practice and id in data.get("patrol",{})): guards.append(points[id])
+	for p in rules.watch(self,guards):
+		zones[p]=true
+		var mark=art.part(eyes,xyz(p)+Vector3.UP*.09,Vector3(.91,.016,.91),"b63b32","box",true)
+		mark.transparency=.57
 	show_intel()
 
 func hidden_team():
@@ -874,6 +994,8 @@ func campaign_test():
 	story.encounter("workers")
 	await fight_trial()
 	assert(s.flags.get("camp")=="fight" and s.items.has("军用步枪"))
+	assert(stage.Playing())
+	stage.EndScene()
 	change_area("exit")
 	change_area("clinic")
 	story.encounter("clinic")
@@ -903,13 +1025,13 @@ func campaign_test():
 	get_tree().quit()
 func extra_checks():
 	await get_tree().process_frame
-	var old=State.new()
+	var old=rules.runtime.NewState()
 	old.save_path="res://legacy.tmp"
 	old.flags={"gate":"vent","pipe":true}
 	old.items={"克朗":16}
-	assert(old.write())
+	assert(old.write(old.save_path))
 	s.save_path=old.save_path
-	assert(s.read_save() and s.flags.camp=="cut" and s.member(0).ammo==6)
+	assert(s.read_save(s.save_path) and s.flags.camp=="cut" and s.member(0).ammo==6)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(old.save_path))
 	story.start(0,1)
 	close()
@@ -950,7 +1072,8 @@ func extra_checks():
 	story.encounter("rust")
 	assert(enemies.size()==3)
 	await fight_trial()
-	assert(s.flags.camp=="rust")
+	assert(s.flags.camp=="rust" and stage.Playing())
+	stage.EndScene()
 	print("PASS: legacy, jam, reload, rescue, journal search, transfer, rust")
 	await get_tree().create_timer(1.).timeout
 	get_tree().quit()
@@ -971,4 +1094,220 @@ func stability_check():
 		frames+=1
 	var after=get_viewport().get_texture().get_image().get_region(area)
 	print("STABLE frames=",frames," distance=",team[0].position.distance_to(start)," unchanged=",initial.get_data()==after.get_data())
+	get_tree().quit()
+func board_checks():
+	await get_tree().process_frame
+	assert(team.size()==4 and battle)
+	for big in [false,true]:
+		if ui.large!=big: ui.toggle_scale()
+		for panel in 3:
+			tactics.switch_tab(panel)
+			for frame in 4: await get_tree().process_frame
+			var bounds=ui.root.get_rect()
+			for bar in [ui.actions,ui.tools,ui.finish,ui.roster,ui.book,ui.ribbon]:
+				assert(bounds.encloses(bar.get_global_rect()))
+			assert(not ui.roster.get_parent().get_global_rect().intersects(ui.dock.get_parent().get_parent().get_global_rect()))
+			assert(not ui.actions.get_global_rect().intersects(ui.finish.get_global_rect()))
+			assert(not ui.book.get_global_rect().intersects(ui.dock.get_global_rect()))
+	ui.toggle_scale()
+	tactics.switch_tab(0)
+	var distinct={}
+	for actor in team:
+		assert(not distinct.has(tile(actor.position)))
+		distinct[tile(actor.position)]=true
+	team[0].position=xyz(Vector2i(22,7))
+	team[1].position=xyz(Vector2i(23,7))
+	team[2].position=xyz(Vector2i(22,8))
+	team[3].position=xyz(Vector2i(23,8))
+	refresh()
+	for p in tactics.paths:
+		assert(tactics.canvas.cells.has(p))
+		if p!=tactics.pos(0): assert(not p in tactics.occupied())
+	var to=Vector2i(21,6)
+	tactics.hover(to)
+	assert(tactics.canvas.previous.size()==2)
+	assert(tactics.canvas.cells[to].material_override==tactics.canvas.materials[7])
+	for setting in 6:
+		pitch=BATTLE_PITCH if setting<3 else OVERHEAD_PITCH
+		var zoom=[8.,11.,16.][setting%3]
+		camera.size=zoom
+		for step in 16:
+			yaw=step*TAU/16.
+			await get_tree().process_frame
+			var boxes=[]
+			var unit_px=get_viewport().get_visible_rect().size.y/camera.size
+			for actor in team:
+				assert(is_equal_approx(actor.sprite.pixel_size,.022))
+				var foot=actor.screen_foot(camera,unit_px)
+				var size=actor.screen_height()*unit_px
+				# The head and upper torso must remain separately readable.
+				var rect=Rect2(foot-Vector2(.19,1.)*size,Vector2(.38,.43)*size)
+				for other in boxes: assert(not other.intersects(rect))
+				boxes.append(rect)
+			for id in enemies:
+				var pt=camera.unproject_position(actors[id].position)
+				assert(tactics.canvas.target_at(self,pt,points[id])==id)
+	print("PASS: 96 camera settings, both UI sizes, fixed scale and adjacent upper bodies, route preview, target picking")
+	get_tree().quit()
+
+func sheet_button(token):
+	for b in ui.sheet.find_children("*","Button",true,false):
+		if token in b.text and not b.disabled: return b
+	return null
+
+func controls_test():
+	await get_tree().process_frame
+	var old=focus
+	for angle in [0.,.75,PI/2.,PI]:
+		yaw=angle
+		for axis in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2(1,1)]:
+			focus=Vector3(9,0,7)
+			var point=focus
+			update_camera()
+			var before=camera.unproject_position(point)
+			pan_camera(axis,.06)
+			update_camera()
+			var diff=before-camera.unproject_position(point)
+			assert(diff.normalized().dot(axis.normalized())>.999 and not follow)
+	focus=old
+	yaw=.56
+	follow=true
+	assert(ui.navigation.visible)
+	menu.loot("box")
+	assert(ui.close_button.is_visible_in_tree())
+	ui.close_button.pressed.emit()
+	assert(not ui.modal.visible)
+	s.member(0).ammo=2
+	bag()
+	sheet_button("铆钉手枪").pressed.emit()
+	sheet_button("装备到").pressed.emit()
+	assert(s.gun=="短管气步枪" and s.items.has("铆钉手枪") and s.member(0).ammo==4)
+	sheet_button("短管气步枪").pressed.emit()
+	sheet_button("装备到").pressed.emit()
+	assert(s.gun=="铆钉手枪" and s.member(0).ammo==2)
+	sheet_button("链锯剑").pressed.emit()
+	sheet_button("装备到").pressed.emit()
+	assert(s.member(0).gear[1]=="铆钉斧" and s.items.has("链锯剑"))
+	ui.close_button.pressed.emit()
+	order("valve")
+	while not route.is_empty(): walk(.33)
+	start_fight()
+	assert(not ui.navigation.visible and ui.resources.visible)
+	hurt("thug",4)
+	var life=tags.thug.get_node("Life")
+	assert(life.value==14 and life.max_value==18)
+	bag()
+	sheet_button("铆钉手枪").pressed.emit()
+	sheet_button("换装消耗").pressed.emit()
+	assert(not healing and ammo_action and s.gun=="短管气步枪")
+	assert(sheet_button("换装消耗")==null)
+	close()
+	tactics.maneuver(0)
+	assert(not ammo_action and not healing and steps>=7)
+	await get_tree().create_timer(.85).timeout
+	print("PASS: camera directions, inventory buttons, ammo persistence, melee, combat costs, health bars")
+	get_tree().quit()
+
+func shot(name):
+	if "--capture" not in OS.get_cmdline_user_args(): return
+	await get_tree().create_timer(1.1).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://"+name+".png")
+
+func night_test():
+	await get_tree().process_frame
+	print(rules.runtime.AuditContent())
+	var path="res://.godot/night-%d.tmp"%OS.get_process_id()
+	s.flags.gate="vent"
+	for k in RECRUITS: recruit(k)
+	change_area("tent")
+	story.encounter("workers")
+	await fight_trial()
+	assert(stage.Playing() and busy and not ui.root.visible)
+	assert(s.items.get("军用步枪",0)==1)
+	for i in 4: stage.Advance()
+	await shot("barracks")
+	stage.SelectAnswer(0)
+	assert(not busy and ui.root.visible and s.flags.get("rivet.name")=="carrying")
+	assert(s.write(path))
+	assert(s.write(path))
+	assert(FileAccess.file_exists(path+".bak"))
+	var bad=FileAccess.open(path,FileAccess.WRITE)
+	bad.store_8(0)
+	bad.close()
+	s=rules.runtime.NewState()
+	assert(s.read_save(path) and s.recovered and s.flags["rivet.name"]=="carrying")
+	build()
+	assert(not actors.has("w1") and actors.has("dead_w1"))
+	change_area("exit")
+	change_area("clinic")
+	await shot("clinic")
+	order("memorial")
+	while not route.is_empty(): walk(.45)
+	assert(busy and stage.Playing())
+	stage.Advance()
+	stage.Advance()
+	await shot("memorial")
+	var before=s.flags.rep[1]
+	stage.SelectAnswer(0)
+	assert(not busy and s.flags["rivet.name"]=="returned" and s.flags.rep[1]==before+1)
+	assert(s.write(path))
+	s=rules.runtime.NewState()
+	assert(s.read_save(path) and not s.recovered)
+	build()
+	assert("埃利斯" in tags.memorial.text)
+	interact("memorial")
+	stage.Advance()
+	await shot("named")
+	stage.EndScene()
+	assert(rules.runtime.Resolve("rivet.memorial",0,s.flags,s.party)=="")
+	assert(s.flags.rep[1]==before+1 and s.items.get("军用步枪",0)==1)
+	assert("埃利斯" in rules.runtime.Journal(s.flags,s.party,"夜班"))
+	journal()
+	await shot("quests")
+	close()
+	change_area("exit")
+	change_area("tent")
+	interact("veteran")
+	assert(not busy and s.items["军用步枪"]==1)
+	close()
+	var f={"camp":"fight","rep":[0,0,0]}
+	rules.runtime.Resolve("rivet.victory",1,f,s.party)
+	assert(f.get("rivet.name")=="refused")
+	assert(rules.runtime.Resolve("rivet.victory",0,f,s.party)=="")
+	assert(rules.runtime.Resolve("rivet.memorial",0,f,s.party)=="")
+	for file in [path,path+".bak"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	print("PASS: campaign graph, veteran dialogue, memorial, choices, backup recovery, reward idempotence")
+	get_tree().quit()
+
+func longsave_test():
+	await get_tree().process_frame
+	var file="res://.godot/long-%d.tmp"%OS.get_process_id()
+	for i in 50000:
+		s.history.append("换班记录 %d · 回收队经过闸门"%i)
+		s.flags.types.append("探索")
+	for i in 5000: s.flags["test."+str(i)]=i
+	var before=Time.get_ticks_msec()
+	assert(s.write(file))
+	var written=Time.get_ticks_msec()
+	s=rules.runtime.NewState()
+	assert(s.read_save(file))
+	var loaded=Time.get_ticks_msec()
+	assert(s.flags["test.4999"]==4999 and s.history.size()==50001)
+	var entry=s.JournalPage("全部","",100)
+	assert(entry.older and "换班记录 49899 " in entry.text and not "换班记录 49900 " in entry.text)
+	assert("换班记录 0 " in s.JournalPage("探索","换班记录 0 ",0).text)
+	var snapshot=s.Checkpoint()
+	assert(not snapshot.has("history") and not snapshot.flags.has("types"))
+	s.history.append("战斗")
+	s.flags.types.append("战斗")
+	s.hp[0]=0
+	s.flags["test.4999"]=0
+	s.Restore(snapshot)
+	assert(s.hp[0]>0 and s.history.size()==s.flags.types.size() and s.history.size()==50001 and s.flags["test.4999"]==4999)
+	build()
+	await get_tree().process_frame
+	assert(ui.history_start>49000 and ui.history.text.contains("换班记录 49999 "))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	print("PASS: 50001 records / 5000 flags / checkpoint / paging / write %d ms, load %d ms"%[written-before,loaded-written])
 	get_tree().quit()

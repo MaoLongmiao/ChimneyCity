@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "chapters": [
+    {
+      "id": "rivet",
+      "title": "序章 · 铆钉街的零号死账",
+      "hours": 2,
+      "pack": "rivet.json"
+    },
+    {
+      "id": "barge",
+      "title": "第一章 · 雾底引信",
+      "hours": 17
+    },
+    {
+      "id": "hunt",
+      "title": "第二章 · 纸带上的猎巫",
+      "hours": 14
+    },
+    {
+      "id": "rail",
+      "title": "第三章 · 断轨与焦土",
+      "hours": 21
+    },
+    {
+      "id": "abyss",
+      "title": "第四章 · 雾线之上，神骸之下",
+      "hours": 15
+    },
+    {
+      "id": "home",
+      "title": "第五章 · 诸天拥挤",
+      "hours": 11
+    }
+  ]
+}
