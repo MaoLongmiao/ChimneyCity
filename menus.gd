@@ -45,44 +45,7 @@ func tools():
 	u.button(u.tools,"维修  ×%d"%s.items.get("废零件",0),repair)
 	u.button(u.tools,"跟随 C" if not g.follow else "固定镜头",g.track)
 	u.button(u.tools,"继续" if g.paused else "暂停  空格",g.pause_game)
-	u.combat.text="探索     /     "+s.party[g.lead]+"    ·    "+("单人" if g.solo else "全队")+"     /     "+("纵列" if g.column else "菱形")+"        WASD 平移    Q / E 旋转    C 回到队伍    Tab 标记"
-
-func party():
-	u.clear(u.roster)
-	u.roster.add_theme_constant_override("separation",6)
-	u.label(u.roster,"行动顺序" if g.battle else "同行队员",18,u.GOLD)
-	for i in s.party.size():
-		var m=s.member(i)
-		var active=i==(g.tactics.idx if g.battle else g.lead)
-		var line=u.row(u.roster)
-		var portrait=TextureButton.new()
-		portrait.texture_normal=preload("res://sprites.gd").portrait(g.team[i].role)
-		portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		portrait.ignore_texture_size=true
-		portrait.stretch_mode=TextureButton.STRETCH_SCALE
-		portrait.custom_minimum_size=Vector2(68,68)
-		line.add_child(portrait)
-		portrait.pressed.connect(pick.bind(i))
-		var col=VBoxContainer.new()
-		col.add_theme_constant_override("separation",2)
-		line.add_child(col)
-		var b=u.button(col,("◆ " if active and not (g.battle and g.tactics.phase) else "")+s.party[i]+"  "+str(s.hp[i])+"/"+str(m.cap),pick.bind(i))
-		b.custom_minimum_size.x=185
-		b.add_theme_font_size_override("font_size",20)
-		b.tooltip_text="点击选择，战斗中可指定注射血清"
-		if active: b.add_theme_stylebox_override("normal",u.style("23514d","91dfbe"))
-		u.health(col,s.hp[i],m.cap)
-		var info=s.JOBS[m.job]+"  AC %d  义体 %d"%[s.ac(i),m.wear]
-		if g.battle:
-			if s.hp[i]<=0: info="倒地  ·  可救援"
-			elif active and not g.tactics.phase:
-				u.points(u.row(col),g.ammo_action,g.healing,g.steps,true)
-				info=""
-			elif i<g.tactics.idx or g.tactics.phase: info="已结束"
-			else:
-				u.points(u.row(col),true,true,5+s.stat(i,7),true)
-				info=""
-		if info: u.label(col,info,17,u.JADE if active else "bab5a4")
+	u.combat.text="探索     /     "+s.display_name(g.lead)+"    ·    "+("单人" if g.solo else "全队")+"     /     "+("纵列" if g.column else "菱形")+"        WASD 平移    Q / E 旋转    C 回到队伍    Tab 标记"
 
 func pick(i):
 	if g.busy: return
@@ -100,8 +63,11 @@ func repair():
 	for i in s.party.size():
 		if s.member(i).wear<100:
 			s.member(i).wear=100
+			s.flags["repaired.otto"]=true
 			s.add("废零件",-1)
-			g.record(s.party[i]+" 的义体已修复。")
+			g.record(s.display_name(i)+" 的义体已修复。")
+			g.scenes.Aside("奥托","奥托拆下磨损的轴套，试了两次才把销钉压回原位。",s.display_name(i)+" 的义体已经修好。","otto")
+			g.audio.cue("metal",-16.)
 			return g.refresh()
 	g.record("义体完好，无须维修。")
 
@@ -150,7 +116,7 @@ func filter_records(query,log,category,offset=0):
 	if category=="队伍与后果":
 		for k in s.party.size():
 			var m=s.member(k)
-			records.append("%s  %s   HP %d/%d   义体 %d%%   %s   %s"%[s.party[k],s.JOBS[m.job],s.hp[k],m.cap,m.wear,m.gear[0],m.gear[1]])
+			records.append("%s  %s   HP %d/%d   义体 %d%%   %s   %s"%[s.display_name(k),s.JOBS[m.job],s.hp[k],m.cap,m.wear,m.gear[0],m.gear[1]])
 	var result=s.JournalPage(category,query,offset)
 	if result.text: records.append(result.text)
 	log.text="\n\n".join(records) if records else "暂无匹配记录"
@@ -168,68 +134,29 @@ func select_slot(i,slot):
 func bag(i=-1,filter_id=-1,chosen=""):
 	if g.busy: return
 	if i<0: i=g.tactics.idx if g.battle else g.lead
-	var m=s.member(i)
-	u.show_page("装备工坊    /    "+s.party[i],"%s    HP %d/%d    护甲 %d    移动 %d    义体 %d%%    余额 %d 克朗"%[s.JOBS[m.job],s.hp[i],m.cap,s.ac(i),5+s.stat(i,7),m.wear,s.items.get("克朗",0)])
-	var row=u.row(u.sheet)
-	for j in s.party.size(): u.button(row,s.party[j],bag.bind(j))
-	var lock=g.battle and (i!=g.tactics.idx or not g.healing or g.tactics.phase)
-	var columns=u.row(u.sheet)
-	var worn=VBoxContainer.new()
-	worn.custom_minimum_size.x=370
-	columns.add_child(worn)
-	for k in 4:
-		var name=m.gear[k]
-		var title=u.row(worn)
-		u.label(title,s.SLOTS[k],17,u.GOLD)
-		if k>1 and name:
-			u.spacer(title)
-			var drop=u.button(title,"卸下",change.bind(i,"",k),lock)
-			drop.add_theme_font_size_override("font_size",15)
-			drop.add_theme_stylebox_override("normal",u.style("192a34","476171",3))
-		var b=u.button(worn,(name if name else "空槽")+"     ›  更换",select_slot.bind(i,k))
-		b.tooltip_text="查看可替换的"+s.SLOTS[k]
-		if filter_id==k: b.add_theme_stylebox_override("normal",u.style("24534d",u.JADE))
-		u.label(worn,s.describe(name),16)
-	var inv=VBoxContainer.new()
-	columns.add_child(inv)
-	var filters=u.row(inv)
-	for j in range(-1,4): u.button(filters,"全部" if j<0 else s.SLOTS[j],bag.bind(i,j))
-	var sc=ScrollContainer.new()
-	sc.custom_minimum_size=Vector2(510,196)
-	inv.add_child(sc)
-	var rows=VBoxContainer.new()
-	sc.add_child(rows)
-	for key in s.items:
-		if filter_id!=-1 and (not key in s.KIT or s.KIT[key][0]!=filter_id): continue
-		var b=u.button(rows,key+"    × "+str(s.items[key]),bag.bind(i,filter_id,key))
-		b.custom_minimum_size.x=480
-		if chosen==key: b.add_theme_stylebox_override("normal",u.style("28534e",u.JADE))
-	if not rows.get_child_count(): u.label(rows,"背包里没有可替换的"+s.SLOTS[filter_id],18,u.GOLD)
-	if chosen!="":
-		u.label(inv,chosen+"   "+s.describe(chosen),17,u.JADE)
-		if chosen in s.KIT:
-			var k=s.KIT[chosen][0]
-			u.label(inv,"当前  "+m.gear[k]+"   "+s.describe(m.gear[k]),17)
-			u.button(inv,"换装消耗一次附赠" if g.battle else "装备到 "+s.party[i],change.bind(i,chosen,k),lock or chosen==m.gear[k])
-	u.label(u.sheet,("仅当前行动者能换装" if i!=g.tactics.idx else "附赠动作已用完，下回合可换装") if lock else "战斗中换装消耗一次附赠动作。" if g.battle else "点击左侧装备查看替换品。换下的武器回到背包，保留原弹药。",17,u.GOLD if lock else u.JADE)
+	g.profiles.OpenInventory(i,filter_id,chosen,"")
 
 func change(i,item,slot):
 	if g.busy or g.battle and (not g.healing or g.tactics.phase or i!=g.tactics.idx): return
-	if s.swap(i,item,slot):
-		if g.battle:
-			g.spend("equip")
-			g.tactics.mode=0
-		g.audio.cue("metal")
-		g.record(s.party[i]+"  "+("装备 "+item if item else "卸下"+s.SLOTS[slot]),"物品")
-		g.refresh()
-	bag(i,slot)
+	if not s.swap(i,item,slot): return
+	if g.battle:
+		g.spend("equip")
+		g.tactics.mode=0
+	g.audio.cue("metal")
+	g.record(s.display_name(i)+"  "+("装备 "+item if item else "卸下"+s.SLOTS[slot]),"物品")
+	g.refresh()
+	g.profiles.OpenInventory(i,slot,"",s.display_name(i)+(" 把 "+item+" 佩在身上。" if item else " 卸下了"+s.SLOTS[slot]+"。"))
 
-func loot(id):
+func loot(id,feedback=""):
 	var store=s.boxes[id]
 	var title=g.tags[id].text.split(" · 空")[0].split(" · 剩余")[0]
 	if not s.flags.has("opened_"+id): g.record("搜索 "+title+"    "+"、".join(store.keys()),"物品")
 	s.flags["opened_"+id]=true
-	u.show_page("搜索    /    "+title,"选择拿取或放回，双击物品名转移整组。钱袋与文书随队保管。")
+	u.show_page("搜索    /    "+title,feedback if feedback else "选择拿取或放回，双击物品名转移整组。钱袋与文书随队保管。")
+	if feedback:
+		g.audio.cue("metal",-18.)
+		u.sheet.modulate.a=.65
+		create_tween().tween_property(u.sheet,"modulate:a",1.,.18)
 	var tools_row=u.row(u.sheet)
 	u.button(tools_row,"全部拿取",g.take_all.bind(id),store.is_empty())
 	u.button(tools_row,"管理装备",bag)
@@ -264,4 +191,4 @@ func transfer(id,key,take,stack):
 	var n=(s.boxes[id] if take else s.items).get(key,0) if stack else 1
 	g.rules.transfer(s,id,key,take,n)
 	g.record(("拿取 " if take else "放回 ")+key+" ×"+str(n),"物品")
-	loot(id)
+	loot(id,s.display_name(g.lead)+(" 收好 " if take else " 放回 ")+key+" ×"+str(n)+"。")

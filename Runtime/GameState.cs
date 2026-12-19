@@ -130,7 +130,29 @@ public partial class GameState : RefCounted
                 ["ammo"]=int.Parse(row[4]),["jam"]=false,["wear"]=100,["cap"]=max});
             if(i!=0 && hp[i].AsInt32()==24) hp[i]=max;
         }
+        // Early saves only had display names. Keep a durable character key from now on.
+        for(int i=0;i<party.Count;i++) {
+            var actor=member(i);
+            if(!actor.ContainsKey("id")) actor["id"]=ActorId(party[i].AsString());
+        }
     }
+    internal static string ActorId(string name)=>name switch {
+        "主角"=>"hero","奥托"=>"otto","格雷戈"=>"greg","小芬恩"=>"finn",
+        _=>throw new InvalidOperationException("Missing character id: "+name)
+    };
+    // Legacy saves index the three relationships independently of recruitment order.
+    internal static int RelationshipSlot(string id)=>id switch {"otto"=>0,"greg"=>1,"finn"=>2,_=>-1};
+    internal static bool Present(string id,D flags,A party) {
+        var crew=flags.TryGetValue("crew",out var rows)?rows.AsGodotArray():null;
+        for(int i=0;i<party.Count;i++) {
+            string key=crew!=null && i<crew.Count && crew[i].AsGodotDictionary().TryGetValue("id",out var saved)
+                ? saved.AsString():ActorId(party[i].AsString());
+            if(key==id) return true;
+        }
+        return false;
+    }
+    public string display_name(int i)=>i==0 && flags.TryGetValue("hero.name",out var alias)
+        ? alias.AsString() : party[i].AsString();
     public D member(int i)=>flags["crew"].AsGodotArray()[i].AsGodotDictionary();
     public int stat(int i,int n) {
         int total=0;

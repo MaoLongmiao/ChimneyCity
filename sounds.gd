@@ -7,7 +7,7 @@ var muted=false
 func _ready():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=711
-	for pair in [["shot",.48],["blast",.69],["valve",1.6],["boot",.13],["impact",.25],["metal",.32]]:
+	for pair in [["shot",.48],["blast",.69],["valve",1.6],["boot",.13],["impact",.25],["metal",.32],["glass",.55],["paper",.45]]:
 		var sample=AudioStreamWAV.new()
 		sample.format=AudioStreamWAV.FORMAT_16_BITS
 		sample.mix_rate=RATE
@@ -28,6 +28,10 @@ func _ready():
 					v=(grit-low)*.48*min(t*17.,1.)*exp(-2.42*t)+.08*sin(3800.*t)*exp(-4.*t)
 				"boot","impact":
 					v=(low+sin(t*617.)*.44)*exp(-t*(40. if pair[0]=="boot" else 20.))
+				"glass":
+					v=(sin(t*10244.)+.42*sin(t*17412.))*.38*exp(-t*10.)
+				"paper":
+					v=(grit-low)*(.06+.15*sin(22.*t)**2)*sin(t*PI/.45)
 				"metal":
 					v=(.43*sin(4740.*t)+.24*sin(7985.*t)+.47*grit*exp(-56.*t))*exp(-t*16.)
 			bytes.encode_s16(i*2,int(clamp(v,-1.,1.)*25700))

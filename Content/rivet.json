@@ -202,7 +202,8 @@
           "actor": "survivor",
           "speaker": "老兵",
           "line": "赫克。鲁本。伊森。……能听见的，敲一下管子。",
-          "cue": "metal"
+          "cue": "metal",
+          "voice": "@actor"
         },
         {
           "actor": "pipe",
@@ -214,17 +215,21 @@
           "actor": "greg",
           "speaker": "格雷戈",
           "line": "这哨子我认得。桥头要添两把枪了。",
-          "when": "party:格雷戈"
+          "when": "party:格雷戈",
+          "voice": "@actor"
         },
         {
           "actor": "survivor",
           "speaker": "老兵",
-          "line": "这杆军用步枪归你。背带上那块铜牌先别扔。四十七号，埃利斯，昨夜替我下的井。"
+          "line": "这杆军用步枪归你。背带上那块铜牌先别扔。四十七号，埃利斯，昨夜替我下的井。",
+          "voice": "@actor",
+          "remember": "learned.miner"
         },
         {
           "actor": "survivor",
           "speaker": "老兵",
-          "line": "缄默医馆只肯在灵位上写工号。替我告诉修女，他有名字。"
+          "line": "缄默医馆只肯在灵位上写工号。替我告诉修女，他有名字。",
+          "voice": "@actor"
         }
       ],
       "choices": [
@@ -263,7 +268,8 @@
           "actor": "greg",
           "speaker": "格雷戈",
           "line": "别拿走他们的军牌。等雾散了，家里人还要来认。",
-          "when": "party:格雷戈"
+          "when": "party:格雷戈",
+          "voice": "@actor"
         },
         {
           "actor": "pipe",
@@ -283,7 +289,8 @@
           "actor": "memorial",
           "speaker": "灯座上的铭文",
           "line": "北井四十七号。夜班。工伤身故。遗属栏一片空白。",
-          "when": "!rivet.name=returned"
+          "when": "!rivet.name=returned",
+          "remember": "met.memorial"
         },
         {
           "actor": "memorial",
@@ -295,25 +302,29 @@
           "actor": "memorial",
           "speaker": "守灵修女",
           "line": "他们说他还欠三期。我问，那井底欠他的那一口气，谁来还？",
-          "when": "!clinic"
+          "when": "!clinic",
+          "voice": "nurse"
         },
         {
           "actor": "memorial",
           "speaker": "守灵修女",
           "line": "这只手保住了。明早他女儿来的时候，还能握一握。",
-          "when": "clinic&!clinic=shortcut"
+          "when": "clinic&!clinic=shortcut",
+          "voice": "nurse"
         },
         {
           "actor": "memorial",
           "speaker": "四十七号工牌",
           "line": "铜牌背面刻着两个歪歪扭扭的小字，爸爸。",
-          "when": "rivet.name=carrying"
+          "when": "rivet.name=carrying",
+          "remember": "saw.miner.tag"
         },
         {
           "actor": "memorial",
           "speaker": "守灵修女",
           "line": "埃利斯。名字已经写好了。等他女儿来，我就告诉她，他替一位老朋友下了最后一趟井。",
-          "when": "rivet.name=returned"
+          "when": "rivet.name=returned",
+          "voice": "nurse"
         }
       ],
       "choices": [
@@ -322,8 +333,10 @@
           "when": "rivet.name=carrying",
           "key": "rivet.name",
           "value": "returned",
-          "note": "灯座上终于有了名字。格雷戈对你点了点头。",
-          "rep": 1
+          "note": "灯座上终于有了名字。",
+          "rep": 1,
+          "companion": "greg",
+          "response": "格雷戈对你点了点头。"
         },
         {
           "text": "静静守一会儿，随后离开。"

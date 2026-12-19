@@ -27,7 +27,7 @@ public partial class Campaign : RefCounted
         if(scene.Area!=area) throw new InvalidOperationException(id);
         var beats=new A(); var options=new A();
         foreach(var b in scene.Beats.Where(b=>Catalog.Match(b.When,flags,party)))
-            beats.Add(new D {["actor"]=b.Actor,["speaker"]=b.Speaker,["line"]=b.Line,["cue"]=b.Cue});
+            beats.Add(new D {["actor"]=b.Actor,["speaker"]=b.Speaker,["line"]=b.Line,["cue"]=b.Cue,["remember"]=b.Remember,["voice"]=b.Voice});
         if(scene.Choices!=null)
             for(int i=0;i<scene.Choices.Length;i++) {
                 var c=scene.Choices[i];
@@ -40,9 +40,16 @@ public partial class Campaign : RefCounted
         if(!Catalog.Match(c.When,flags,party) || string.IsNullOrEmpty(c.Key)) return "";
         if(flags.TryGetValue(c.Key,out var prior) && (prior.AsString()==c.Value || c.When.Length==0)) return "";
         flags[c.Key]=c.Value;
+        if(c.Companion.Length>0 && !GameState.Present(c.Companion,flags,party)) return c.Note;
         if(c.Rep!=0) {
             var rel=flags["rep"].AsGodotArray();
-            rel[1]=rel[1].AsInt32()+c.Rep;
+            int slot=GameState.RelationshipSlot(c.Companion);
+            if(slot<0) throw new InvalidOperationException("Missing relationship slot: "+c.Companion);
+            rel[slot]=rel[slot].AsInt32()+c.Rep;
+        }
+        if(c.Response.Length>0) {
+            flags["witness."+id+"."+c.Value]=true;
+            return c.Note+c.Response;
         }
         return c.Note;
     }

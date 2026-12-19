@@ -28,14 +28,15 @@ namespace ChimneyCity {
             cover=new HashSet<int>(ListOf(args[3]));
             return "ok";
         }
-        static bool InSight(int p,int q,double range){
-            if(Distance(p,q)>range+.01) return false;
+        static bool InSight(int p,int q,double range)=>Distance(p,q)<=range+.01 && Obstruction(p,q)==0;
+        // The guide and the hit check must use the same samples and rounding.
+        internal static int Obstruction(int p,int q){
             for(int n=1;n<32;n++){
                 int x=(X(p)*(32-n)+X(q)*n+16)/32;
                 int y=(Y(p)*(32-n)+Y(q)*n+16)/32;
-                if(cover.Contains(x+Row*y)) return false;
+                if(cover.Contains(x+Row*y)) return n;
             }
-            return true;
+            return 0;
         }
         static Dictionary<int,int[]> Paths(int start,int steps,HashSet<int> occupied) {
             var queue=new Queue<int>();

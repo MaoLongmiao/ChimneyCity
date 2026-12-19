@@ -1,0 +1,142 @@
+{
+  "arthur": {
+    "speaker": "亚瑟",
+    "action": "亚瑟递来一截沾着机油的纸带。上面印着两个名字。",
+    "cue": "metal"
+  },
+  "otto": {
+    "speaker": "奥托",
+    "action": "奥托把耳朵贴上铜管，朝铁门比出两根手指。",
+    "cue": "metal",
+    "radius": 2.25,
+    "when": "!gate"
+  },
+  "greg": {
+    "speaker": "格雷戈",
+    "action": "他抬起一条沉重的铁臂。隔墙传来一阵急促的敲击。",
+    "cue": "impact",
+    "radius": 2.3,
+    "when": "gate"
+  },
+  "finn": {
+    "speaker": "小芬恩",
+    "action": "男孩从衣袋里抽出一叠纸，把最上面那张递给我。",
+    "cue": "paper",
+    "radius": 2.3,
+    "when": "gate"
+  },
+  "valve": {
+    "speaker": "街门外的脚步",
+    "action": "我将手搭上阀轮。铁门外，枪机接连响了两声。",
+    "cue": "metal",
+    "radius": 1.85,
+    "when": "!gate"
+  },
+  "vent": {
+    "speaker": "排风管",
+    "action": "我掀开一道窄缝，冷风从铁栅后灌进来。",
+    "cue": "metal"
+  },
+  "post": {
+    "speaker": "气动邮管",
+    "action": "一截新纸带啪地落在脚边。墨迹还没干。",
+    "cue": "paper",
+    "radius": 2.1,
+    "when": "gate&!post"
+  },
+  "nurse": {
+    "speaker": "守灵修女",
+    "action": "修女侧身挡住病床，执事的锯齿正抵着白布。",
+    "cue": "metal",
+    "radius": 2.15,
+    "when": "!clinic"
+  },
+  "memorial": {
+    "speaker": "北井矿灯",
+    "action": "我俯下身，用拇指拂去铭牌上的煤灰。",
+    "cue": "paper",
+    "radius": 1.75,
+    "when": "!rivet.name=returned"
+  },
+  "pipe": {
+    "speaker": "老兵工棚",
+    "action": "蒸汽沿母管往上蹿。泥地里，三双铁手同时攥紧。",
+    "cue": "valve",
+    "radius": 2.3,
+    "when": "!camp"
+  },
+  "bypass": {
+    "speaker": "西侧旁路",
+    "action": "我蹲在一块松动的钢板后，拧开旁路的小阀门。",
+    "cue": "valve"
+  },
+  "bridge": {
+    "speaker": "吊桥关卡",
+    "action": "桥头的探照灯扫过铁轨，亚瑟一把将我推开。",
+    "cue": "shot",
+    "radius": 1.85,
+    "when": "!boss"
+  },
+  "steam": {
+    "speaker": "高压管线",
+    "action": "压力表的指针已经越过红线，铆钉在抖。",
+    "cue": "valve"
+  },
+  "winch": {
+    "speaker": "吊桥绞盘",
+    "action": "脚下的齿轮咬合在一起。吊桥的铁链绷得笔直。",
+    "cue": "metal",
+    "radius": 1.7,
+    "when": "boss&!ending"
+  },
+  "box": {
+    "speaker": "铆钉铁柜",
+    "action": "我扳起生锈的搭扣。柜门擦过地上的煤渣，露出一排油布包。",
+    "cue": "metal"
+  },
+  "locker": {
+    "speaker": "军需箱",
+    "action": "我挪开几只空弹匣，试着提了提沉重的箱盖。",
+    "cue": "metal"
+  },
+  "medicine": {
+    "speaker": "药品柜",
+    "action": "玻璃瓶在抽屉里轻轻碰响。我扶住快要滚落的一支。",
+    "cue": "glass"
+  },
+  "donations": {
+    "speaker": "医馆捐款册",
+    "action": "账册的纸页已经泛黄，几张盖过戳的收据夹在中间。",
+    "cue": "paper"
+  },
+  "notes": {
+    "speaker": "巡夜人手记",
+    "action": "我把卷起的纸角压平。墨水洇开了，灯号还能辨认。",
+    "cue": "paper"
+  },
+  "dead": {
+    "speaker": "搜查遗体",
+    "action": "我蹲下身，解开沾满煤灰的搭扣，仔细查看遗留物。",
+    "cue": "metal"
+  },
+  "clinic": {
+    "speaker": "缄默医馆",
+    "action": "我推开绿灯下的门。一股药水味迎面扑来。",
+    "cue": "glass"
+  },
+  "tent": {
+    "speaker": "老兵帐篷",
+    "action": "我挑开帆布门帘，里面传来铁指敲击管壁的声音。",
+    "cue": "boot"
+  },
+  "dock": {
+    "speaker": "煤码头",
+    "action": "我沿铁轨走下斜坡。河雾里，吊桥的锁链来回摆动。",
+    "cue": "boot"
+  },
+  "exit": {
+    "speaker": "铆钉街",
+    "action": "我跨出门槛，街上的汽笛声一下子清晰起来。",
+    "cue": "boot"
+  }
+}

@@ -13,8 +13,8 @@ internal record Door(string Trigger,string To,int[] At);
 internal record Area(string Id,string Map,Door[] Doors);
 internal record Stage(string When,string Text,bool Done);
 internal record Quest(string Id,string Title,string Area,Stage[] Stages);
-internal record Beat(string Actor,string Speaker,string Line,string When="",string Cue="");
-internal record Choice(string Text,string When="",string Key="",string Value="",string Note="",int Rep=0);
+internal record Beat(string Actor,string Speaker,string Line,string When="",string Cue="",string Remember="",string Voice="");
+internal record Choice(string Text,string When="",string Key="",string Value="",string Note="",int Rep=0,string Companion="",string Response="");
 internal record Dialogue(string Area,string Title,Beat[] Beats,Choice[] Choices,string[] Triggers,string When="");
 internal record Pack(Area[] Areas,Quest[] Quests,Dictionary<string,Dialogue> Scenes);
 

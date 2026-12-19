@@ -274,11 +274,31 @@ func smoke(t,puff,origin,fog):
 	puff.scale=Vector3.ONE*(.28+t)
 	fog.albedo_color=Color(.77,.91,.94,.38*(1-t))
 
+func hinged_case(a,id):
+	var paint="416059" if id=="medicine" else "5c5140" if id=="locker" else "764831"
+	part(a,Vector3(0,.31,0),Vector3(1.05,.62,.82),paint)
+	part(a,Vector3(0,.63,0),Vector3(1.12,.07,.9),IRON)
+	part(a,Vector3(0,.67,0),Vector3(.96,.018,.76),"191b22")
+	for x in [-.4,.4]: part(a,Vector3(x,.34,0),Vector3(.09,.66,.87),BRASS)
+	var lid=group(Vector3(0,.68,-.42),a)
+	lid.name="Lid"
+	part(lid,Vector3(0,.07,.42),Vector3(1.07,.14,.85),paint)
+	for x in [-.4,.4]: part(lid,Vector3(x,.07,.42),Vector3(.09,.19,.88),BRASS)
+	part(lid,Vector3(0,-.045,.89),Vector3(.2,.24,.07),GOLD)
+	var goods=group(Vector3(0,.68,0),a)
+	goods.name="Contents"
+	for x in [-.3,-.1,.1,.3]:
+		cyl(goods,x,.025,0,.15,.13,"57c3b8" if id=="medicine" else GOLD,true)
+		cyl(goods,x,.1,0,.09,.036,COPPER)
+	if id=="medicine":
+		for i in 2: part(a,Vector3(0,.32,.42),Vector3(.31,.082,.035),"ffebda").rotation.z=i*PI/2
+
 func prop(id,p):
 	var a=group(p)
 	if id in ["valve","pipe","steam","bypass","winch"]:
 		cyl(a,0,.55,0,.54,1.1,IRON)
 		var wheel=group(Vector3(0,1.2,0),a)
+		wheel.name="Wheel"
 		wheel.rotation.x=1.03
 		ring(wheel,1.27,"ff632c")
 		for i in range(3): part(wheel,Vector3.ZERO,Vector3(1.25,.09,.09),COPPER).rotation.y=i*PI/3
@@ -297,7 +317,29 @@ func prop(id,p):
 		for x in range(-3,4): part(a,Vector3(.37*x,1.89,.9),Vector3(.36,.3,.1),col if x%2 else "dfb978")
 		if id=="clinic":
 			for i in range(2): part(a,Vector3(0,1.32,.1),Vector3(.2,.88,.1),MINT,"box",true).rotation.z=i*PI/2
-	elif id=="post": tank(a,1.65)
+	elif id in ["box","locker","medicine"]:
+		hinged_case(a,id)
+	elif id in ["notes","donations"]:
+		part(a,Vector3(0,.35,0),Vector3(.97,.7,.74),"674832")
+		part(a,Vector3(0,.71,0),Vector3(1.06,.06,.78),BRASS)
+		part(a,Vector3(0,.765,0),Vector3(.77,.06,.53),"5b2621")
+		var page=group(Vector3(0,.81,0),a)
+		page.name="Page"
+		for side in [-1,1]:
+			part(page,Vector3(.18*side,0,0),Vector3(.34,.026,.49),"f1d99b")
+			for row in 4: part(page,Vector3(.18*side,.015,.07*row-.14),Vector3(.23,.005,.016),"5c4034")
+	elif id=="vent":
+		part(a,Vector3(0,.055,0),Vector3(1.22,.11,1.22),IRON)
+		var hatch=group(Vector3(0,.12,-.55),a)
+		hatch.name="Lid"
+		for i in 7: part(hatch,Vector3((i-3)*.16,.02,.55),Vector3(.084,.07,1.1),COPPER)
+		for z in [.02,1.08]: part(hatch,Vector3(0,.035,z),Vector3(1.12,.06,.07),BRASS)
+	elif id=="post":
+		tank(a,1.65)
+		var slip=group(Vector3(0,1.,.56),a)
+		slip.name="Page"
+		part(slip,Vector3(0,0,.16),Vector3(.3,.035,.39),"ffe5ae")
+		for i in 3: part(slip,Vector3(0,.021,i*.06+.08),Vector3(.18,.01,.02),"3c2622")
 	elif id.begins_with("dead"):
 		var fallen=person(p,id.trim_prefix("dead_"))
 		fallen.dead=true
@@ -308,7 +350,10 @@ func prop(id,p):
 	else: crate(a)
 	return a
 
-const Crew=preload("res://crew.gd")
+const Crew=preload("res://Runtime/CrewActor.cs")
+func pixel_frame(role,step,low,aim,back,gun,hurt):
+	return preload("res://sprites.gd").frame(role,step,low,aim,back,gun,hurt)
+
 func person(p,id):
 	var actor=Crew.new()
 	add_child(actor)

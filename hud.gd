@@ -15,7 +15,9 @@ var dialogue=""
 var sheet
 var g
 var shade
-var caption
+var guide
+var pause_filter
+var screen_copy
 var tools
 var book
 var minimap
@@ -117,6 +119,9 @@ func _ready():
 	shade.material=ShaderMaterial.new()
 	shade.material.shader=preload("res://sneak.gdshader")
 	shade.hide()
+	guide=load("res://Runtime/TacticalGuide.cs").new()
+	root.add_child(guide)
+	guide.Attach(g.camera,tags)
 	root.add_child(tags)
 	tags.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	tags.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -168,12 +173,17 @@ func _ready():
 	finish.add_theme_stylebox_override("normal",style("704325","efba6c",14))
 	finish.add_theme_stylebox_override("hover",style("a86732","ffe2a5",14))
 	finish.hide()
-	caption=label(root,"",21,GOLD)
-	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	caption.grow_horizontal=Control.GROW_DIRECTION_BOTH
-	caption.position.y=155
-	caption.add_theme_stylebox_override("normal",style(INK,GOLD,16))
-	caption.hide()
+	screen_copy=BackBufferCopy.new()
+	screen_copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
+	root.add_child(screen_copy)
+	screen_copy.hide()
+	pause_filter=ColorRect.new()
+	root.add_child(pause_filter)
+	pause_filter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_filter.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pause_filter.material=ShaderMaterial.new()
+	pause_filter.material.shader=preload("res://pause.gdshader")
+	pause_filter.hide()
 	root.add_child(modal)
 	modal.color=Color("060e16b8")
 	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -213,6 +223,22 @@ func toggle_scale():
 	finish.custom_minimum_size.x=155 if large else 173
 	if is_instance_valid(scale_switch): scale_switch.text="标准 F2" if large else "放大 F2"
 
+var replies=[]
+func reply(title,callback,advance):
+	replies.append(callback)
+	return g.scenes.Choice(title,replies.size()-1,advance)
+
+func select_reply(index):
+	var callback=replies[index]
+	replies.clear()
+	g.close()
+	callback.call()
+
+func scene(heading,body,motion=""):
+	replies.clear()
+	dialogue=heading+"    "+motion+"    "+body
+	g.scenes.ShowScene(g.scene_id,heading,body,motion,false)
+
 func show_page(heading,body):
 	dialogue="" if heading.begins_with("装备") or heading.begins_with("搜索") or heading.begins_with("调查") or heading.begins_with("千囱") or heading.begins_with("雾港") else heading+"    "+body
 	close_button.get_parent().visible=heading.begins_with("装备") or heading.begins_with("搜索")
@@ -227,6 +253,7 @@ func show_page(heading,body):
 	sheet.add_child(HSeparator.new())
 
 func option(msg,fn):
+	if g.scenes.Active: return reply(msg,choose.bind(msg,fn,dialogue),false)
 	return button(sheet,msg,choose.bind(msg,fn,dialogue))
 
 func choose(msg,fn,text):

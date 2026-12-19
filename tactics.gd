@@ -22,6 +22,9 @@ var phase=false
 var east=false
 var canvas=preload("res://board_view.gd").new()
 var snapshot
+var destination=null
+var aim_id=""
+const NONE=Vector2i(-1,-1)
 
 func ready_for_input():
 	return g.battle and not g.busy and not phase and not g.ui.modal.visible
@@ -65,7 +68,7 @@ func begin(second=false,stage="entry"):
 	for i in g.team.size(): g.team[i].position=g.xyz(arranged[i])
 	g.pitch=g.BATTLE_PITCH
 
-	g.record("首轮潜袭命中 +2" if surprise else "交战开始，选择武器再点目标。")
+	g.record("首轮潜袭命中 +2" if surprise else "交战开始，点击目标预览，再点一次或按 Enter 确认。")
 	select(0)
 
 func select(i):
@@ -79,7 +82,7 @@ func select(i):
 	g.ammo_action=true
 	g.healing=true
 	g.follow=true
-	g.record("第 %d 轮  ·  %s 行动"%[g.turn,g.s.party[i]])
+	g.record("第 %d 轮  ·  %s 行动"%[g.turn,g.s.display_name(i)])
 	g.refresh()
 
 func unit():
@@ -108,6 +111,7 @@ func occupied():
 	return taken
 
 func erase_layer():
+	cancel_preview(false)
 	if is_instance_valid(layer):
 		layer.hide()
 		layer.queue_free()
@@ -122,12 +126,106 @@ func paint():
 	if ready_for_input(): paths=g.rules.reachable(g,pos(idx),g.steps,occupied())
 	canvas.paint(self,layer)
 
-func hover(tile):
-	if not is_instance_valid(layer): return
+func pending():
+	return destination!=null or aim_id!=""
+
+func cancel_preview(reset_hint=true):
+	destination=null
+	aim_id=""
+	g.ui.guide.ResetGuide()
+	if g.battle:
+		g.ui.navigation.hide()
+		if reset_hint:
+			canvas.trace(self,NONE)
+			g.ui.task.text=hint()
+
+func confirm_controls(text):
+	var row=g.ui.navigation
+	g.ui.clear(row)
+	g.ui.button(row,text+"   Enter",confirm)
+	g.ui.button(row,"取消   Esc",cancel_preview)
+	row.show()
+
+func hover(tile,id=""):
+	if not ready_for_input() or not is_instance_valid(layer) or pending(): return
+	if id in g.enemies and g.ammo_action:
+		target_preview(id,false)
+		return
 	canvas.trace(self,tile)
 	if paths.has(tile) and tile!=pos(idx):
-		g.ui.task.text="移动 %d 格   /   剩余 %d"%[paths[tile].size(),g.steps-paths[tile].size()]
-	else: g.ui.task.text=hint()
+		g.ui.guide.Route(pos(idx),paths[tile],false)
+		g.ui.task.text="移动 %d 格   /   剩余 %d   ·   点击规划"%[paths[tile].size(),g.steps-paths[tile].size()]
+	else:
+		g.ui.guide.ResetGuide()
+		g.ui.task.text=hint()
+
+func hover_tag(id):
+	if id in g.enemies: hover(NONE,id)
+
+func plan_move(tile):
+	if not ready_for_input(): return
+	if destination==tile and aim_id=="": return await confirm()
+	cancel_preview()
+	if not paths.has(tile) or tile==pos(idx):
+		g.ui.task.text="该处不可达，请选择青色空格。"
+		return
+	destination=tile
+	canvas.trace(self,tile)
+	g.ui.guide.Route(pos(idx),paths[tile],true)
+	g.ui.task.text="移动 %d 格，剩余 %d 格  ·  再点终点确认"%[paths[tile].size(),g.steps-paths[tile].size()]
+	confirm_controls("确认移动")
+
+func approach(q):
+	var dst=null
+	var best=100
+	for p in paths:
+		if paths[p].size()<best and valid(p,q,1.5):
+			best=paths[p].size()
+			dst=p
+	return dst
+
+func target_preview(id,lock):
+	var q=g.points[id]
+	var name=g.data.enemies[id][0]
+	canvas.trace(self,NONE)
+	if slot()==1:
+		var dst=approach(q)
+		if dst==null:
+			g.ui.guide.ResetGuide()
+			g.ui.task.text=name+"  ·  本回合无法接近"
+			return false
+		canvas.trace(self,dst)
+		g.ui.guide.Route(pos(idx),paths[dst],lock)
+		g.ui.task.text="%s   ·   接近 %d 格并近战"%[name,paths[dst].size()]
+		return true
+	var reason=""
+	if not magic():
+		if unit().jam: reason="武器卡壳"
+		elif unit().ammo<=0: reason="弹匣已空"
+	var status=g.ui.guide.AimAt(g.team[idx],g.actors[id],pos(idx),q,spec()[1],name,reason,lock)
+	g.ui.task.text=name+"   ·   "+status+("   ·   再点确认" if lock and status=="可以射击" else "")
+	return reason=="" and valid(pos(idx),q,spec()[1])
+
+func plan_attack(id):
+	if not ready_for_input() or id not in g.enemies: return
+	if aim_id==id: return await confirm()
+	cancel_preview()
+	if not g.ammo_action:
+		g.ui.task.text="行动已用完，无法攻击。"
+		return
+	if not target_preview(id,true): return
+	aim_id=id
+	confirm_controls("确认近战" if slot()==1 else "确认施放" if magic() else "确认射击")
+
+func confirm():
+	if not ready_for_input() or not pending(): return
+	var target=aim_id
+	var dest=destination
+	cancel_preview()
+	if target!="":
+		if target in g.enemies: await attack(target)
+	elif paths.has(dest):
+		await move(dest)
 
 func hint():
 	if phase: return "敌方行动中"
@@ -165,7 +263,7 @@ func draw_ui():
 	var m=unit()
 	var jam="武器卡壳，请排障" if m.jam else "弹匣已空，请装填" if not m.ammo else ""
 	ui.clear(ui.resources)
-	ui.label(ui.resources,"第 %02d 轮   /   %s"%[g.turn,"敌方" if phase else g.s.party[idx]],22,ui.GOLD)
+	ui.label(ui.resources,"第 %02d 轮   /   %s"%[g.turn,"敌方" if phase else g.s.display_name(idx)],22,ui.GOLD)
 	ui.points(ui.resources,g.ammo_action,g.healing,g.steps)
 	ui.badge(ui.resources,"弹药 %d/%d"%[m.ammo,g.s.KIT[m.gear[0]][4]],ui.AMMO,m.ammo and not m.jam)
 	ui.label(ui.resources,"护甲 %d"%(g.s.ac(idx)+(3 if idx in defended else 0)),19)
@@ -224,7 +322,7 @@ func maneuver(k):
 	aim=fields[6]=="1"
 	if k==3: g.audio.cue("metal")
 	g.treat=false
-	g.record(g.s.party[idx]+" · "+["疾行","防守架势","屏息瞄准","装填排障"][k])
+	g.record(g.s.display_name(idx)+" · "+["疾行","防守架势","屏息瞄准","装填排障"][k])
 	g.refresh()
 
 func choose(k):
@@ -241,7 +339,7 @@ func choose(k):
 		g.team[target].resting=false
 		pop(g.team[target],"+"+str(result[2]),"8affd4")
 		burst(pos(target))
-		g.record("凝血祷仪治愈 "+g.s.party[target])
+		g.record("凝血祷仪治愈 "+g.s.display_name(target))
 		mode=0
 	g.refresh()
 
@@ -279,12 +377,7 @@ func attack(id):
 	var q=g.points[id]
 	if gun and (m.jam or m.ammo<=0): return g.record("请按 R 装填排障。")
 	if slot()==1 and pos(idx).distance_to(q)>1.5:
-		var dst=null
-		var best=100
-		for p in paths:
-			if valid(p,q,1.5) and paths[p].size()<best:
-				best=paths[p].size()
-				dst=p
+		var dst=approach(q)
 		if dst!=null: await move(dst)
 	if not valid(pos(idx),q,spec()[1]): return g.record("距离不足或管道遮挡。")
 	g.busy=true
@@ -297,7 +390,7 @@ func attack(id):
 	var armor=result[2]
 	var hit=result[3]!=0
 	consume(2 if hit else 1)
-	var desc=g.s.party[idx]+" · "+spec()[0]+"   d20(%d) + %d / AC %d"%[n,mod,armor]
+	var desc=g.s.display_name(idx)+" · "+spec()[0]+" → "+g.data.enemies[id][0]+"   d20(%d) + %d / AC %d"%[n,mod,armor]
 	g.refresh()
 	if result[5]:
 		m.jam=true
@@ -317,7 +410,7 @@ func attack(id):
 			g.record(desc+("  暴击" if n==20 else "  命中"))
 			pop(g.actors[id],"−"+str(dmg))
 			g.hurt(id,dmg)
-			if skill and (g.s.party[idx]=="格雷戈" or idx==0 and g.s.flags.origin==0): m.wear=max(0,m.wear-12)
+			if skill and (m.id=="greg" or idx==0 and g.s.flags.origin==0): m.wear=max(0,m.wear-12)
 			if spell:
 				g.story.consequence("spell")
 				for k in g.enemies.keys():
@@ -403,7 +496,7 @@ func advance():
 		consume(2 if hit else 1)
 		await g.shoot(a,target,close,hit)
 		pop(target,"−"+str(dmg) if hit else "未命中","ff735d")
-		g.record(g.data.enemies[id][0]+" → "+(g.s.party[victim] if not ally else g.data.objects[ally][0])+"   d20(%d) +4 / AC %d   "%[d,ac]+("−"+str(dmg) if hit else "闪避"))
+		g.record(g.data.enemies[id][0]+" → "+(g.s.display_name(victim) if not ally else g.data.objects[ally][0])+"   d20(%d) +4 / AC %d   "%[d,ac]+("−"+str(dmg) if hit else "闪避"))
 		if ally:
 			veterans[ally]-=dmg
 			target.resting=veterans[ally]<=0
@@ -459,13 +552,18 @@ func victory():
 		g.battle=false
 		g.healing=true
 		g.refresh()
-		g.story_event("won."+kind)
+		if not g.story_event("won."+kind):
+			if kind=="clinic": g.scenes.Aside("缄默医馆","修女把拆卸锯踢到床底，重新盖好白布。","“他女儿明早过来。让她再牵一回他的手吧。”","nurse")
+			if kind=="boss": g.scenes.Aside("煤码头","最后一挺机枪哑了。雾里只剩铁链晃动的声音。","铁鸦已经倒下。去东侧绞盘放下吊桥。","主角")
 	elif east:
 		g.s.flags.patrol=true
 		g.battle=false
 		g.healing=true
 		g.refresh()
-	else: g.open_gate("battle")
+		g.scenes.Aside("气动邮管","伏兵的脚步声终于停下。","管口还在往外吐纸带。","主角")
+	else:
+		g.open_gate("battle")
+		g.scenes.Aside("铆钉街","我推开布满弹孔的铁门。","街门已开，回收队的枪声停了。","主角")
 
 func defeat():
 	g.pitch=.862

@@ -115,8 +115,11 @@ func place_labels(g,people,px):
 		var f=a.screen_foot(g.camera,px)
 		var h=px*a.screen_height()
 		used.append(Rect2(f-Vector2(.32*h,h),Vector2(.64*h,h)))
-	for id in g.tags:
-		var b=g.tags[id]
+	var labels=g.tags.duplicate()
+	if g.highlight:
+		for i in g.party_labels.size(): labels[i]=g.party_labels[i]
+	for id in labels:
+		var b=labels[id]
 		if not b.visible: continue
 		var origin=b.position
 		if g.battle and id in g.enemies:
