@@ -1,5 +1,7 @@
 # 千囱之城 · 铆钉街的零号死账
 
+[![支持 NO CLAUDE](https://img.shields.io/badge/Support-NO%20CLAUDE-red.svg)](https://github.com/the-shop/mitnc)  本项目支持 NO CLAUDE 倡议，现有授权条件保持不变。
+
 **v0.0.3** 主线、兵营试玩和战斗练习各支持 9 个手动存档位。新增人物档案，更新序章对话演出和战术提示。
 
 **v0.0.2** 新增四人兵营支线和存档备份，游戏逻辑迁移至 Godot .NET。
